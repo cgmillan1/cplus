@@ -382,3 +382,25 @@ svg.ix{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;str
 @media (hover:hover) and (pointer:fine){.btn.primary:hover{background:var(--or2);transform:translateY(-2px)}.btn.ghost:hover{background:#ffffff26}.heroSkip:hover,.heroAgain:hover{background:#110f0dcc}.svc:hover{box-shadow:0 30px 60px -30px #00000040}.svc:hover .ph img{transform:scale(1.14)}.filters button:hover{border-color:var(--or)}.grid li:hover img{transform:scale(1.08)}.contact a:hover{border-color:var(--or)}.btn.line:hover{background:var(--ink);color:#fff}.picBtn:hover{border-color:var(--or)}.grid li:hover .cap{transform:none;opacity:1}}
 /* tap targets of at least 44px on phones */
 .foot a{display:inline-block;padding:11px 0}.gscore{display:inline-flex;align-items:center;min-height:44px}.stars.rv a{display:inline-flex;align-items:center;min-height:44px}.contact a{display:inline-block;padding:9px 0}#langGo{display:inline-flex;align-items:center;min-height:44px;padding:0 6px}
+
+/* glow: light border that turns around the main call to action (one per screen) */
+@property --ga{syntax:'<angle>';initial-value:0deg;inherits:false}
+.btn.glow{position:relative;isolation:isolate}
+.btn.glow::before{content:"";position:absolute;inset:-2px;border-radius:inherit;z-index:-1;background:conic-gradient(from var(--ga),transparent 62%,#fff6e8 80%,var(--or2) 90%,transparent);animation:gspin 3.6s linear infinite}
+.btn.glow::after{content:"";position:absolute;inset:0;border-radius:inherit;z-index:-1;background:inherit}
+@keyframes gspin{to{--ga:360deg}}
+
+/* floating labels on the quote form: the label sits inside the field and moves up when you type */
+@supports selector(:has(*)){
+  form.fl label:has(> input[placeholder], > textarea[placeholder]){position:relative}
+  form.fl label:has(> input[placeholder], > textarea[placeholder]) > i{display:none}
+  form.fl label:has(> input[required]) > span::after{content:" *";color:var(--orInk)}
+  form.fl label > input[placeholder],form.fl label > textarea[placeholder]{margin-top:0;padding:24px 14px 8px;min-height:58px}
+  form.fl label:has(> input[placeholder], > textarea[placeholder]) > span{position:absolute;left:16px;top:18px;z-index:1;pointer-events:none;font-size:16px;line-height:1.2;font-weight:500;color:var(--mute);transform-origin:left top;transition:transform .22s var(--ease),color .22s,top .22s var(--ease)}
+  form.fl label:has(> input[placeholder]:focus, > textarea[placeholder]:focus, > input[placeholder]:not(:placeholder-shown), > textarea[placeholder]:not(:placeholder-shown)) > span{top:7px;transform:scale(.78);font-weight:600;color:var(--orInk)}
+  form.fl input::placeholder,form.fl textarea::placeholder{color:transparent}
+  form.fl label:has(> input[placeholder], > textarea[placeholder])::after{content:"";position:absolute;left:12px;right:12px;bottom:1px;height:2px;border-radius:2px;background:var(--or);transform:scaleX(0);transition:transform .3s var(--ease)}
+  form.fl label:has(> textarea[placeholder])::after{bottom:4px}
+  form.fl label:has(> input[placeholder]:focus, > textarea[placeholder]:focus)::after{transform:scaleX(1)}
+}
+@media (prefers-reduced-motion:reduce){.btn.glow::before{animation:none}form.fl label > span,form.fl label::after{transition:none!important}}

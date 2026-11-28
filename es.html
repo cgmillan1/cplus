@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://*.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self' https://*.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
 <title>Pérgolas, decks, azulejo y pisos en Utah | C Plus LLC</title>
 <meta name="description" content="C Plus LLC construye pérgolas, decks, regaderas de azulejo, pisos, backsplash y sótanos en el Condado de Utah y Salt Lake. 5.0 en Google. Cotización gratis, en español e inglés.">
 <link rel="canonical" href="https://cgmillan1.github.io/cplus/es.html">
@@ -203,10 +203,8 @@
 <meta name="theme-color" content="#110f0d">
 <link rel="icon" href="cplus-logo.svg">
 <link rel="apple-touch-icon" href="icon-180.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Figtree:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="site.css?v=11">
+<link rel="stylesheet" href="fonts/fonts.css?v=1">
+<link rel="stylesheet" href="site.css?v=12">
 <link rel="preload" as="image" href="img/pergola-blanca.webp" type="image/webp">
 <script type="application/ld+json">
 {
@@ -317,7 +315,7 @@
     <h1 id="heroH"><span class="ln"><span data-i18n="h1a">Le sumamos un</span></span> <span class="ln"><span><em class="plus">plus</em> <span data-i18n="h1b">a tu casa.</span></span></span></h1>
     <p class="lead" data-i18n="heroP">Proyectos exteriores, azulejo y pisos a la medida, diseñados y construidos para tu casa. Ves cada paso, cada pago y cada foto desde tu teléfono.</p>
     <div class="ctas">
-      <a class="btn primary" href="#estimate" data-i18n="ctaEstimate">Pide tu cotización gratis</a>
+      <a class="btn primary glow" href="#estimate" data-i18n="ctaEstimate">Pide tu cotización gratis</a>
       <a class="btn ghost" href="#work" data-i18n="ctaWork">Mira nuestro trabajo en 3D</a>
     </div>
     <p class="hint3d"><span class="mouse" aria-hidden="true"></span><span data-i18n="hint3d">Mueve el mouse sobre la foto: es una escena 3D hecha de un proyecto real de C Plus.</span></p>
@@ -489,16 +487,16 @@
       </div>
 
     </div>
-    <form id="estf" class="card rv" novalidate>
+    <form id="estf" class="card rv fl" novalidate>
       <div class="hp" aria-hidden="true"><label>Website <input name="website" tabindex="-1" autocomplete="off"></label></div>
-      <label><span data-i18n="fName">Nombre</span> <i aria-hidden="true">*</i><input name="name" required autocomplete="name" maxlength="120"></label>
+      <label><span data-i18n="fName">Nombre</span> <i aria-hidden="true">*</i><input placeholder=" " name="name" required autocomplete="name" maxlength="120"></label>
       <div class="two">
-        <label><span data-i18n="fPhone">Teléfono</span><input name="phone" type="tel" autocomplete="tel" maxlength="40"></label>
-        <label><span data-i18n="fEmail">Correo</span><input name="email" type="email" autocomplete="email" maxlength="160"></label>
+        <label><span data-i18n="fPhone">Teléfono</span><input placeholder=" " name="phone" type="tel" autocomplete="tel" maxlength="40"></label>
+        <label><span data-i18n="fEmail">Correo</span><input placeholder=" " name="email" type="email" autocomplete="email" maxlength="160"></label>
       </div>
       <p class="hint" data-i18n="fContact">Teléfono o correo, para poder contactarte.</p>
       <div class="two">
-        <label><span data-i18n="fCity">Ciudad</span><input name="city" autocomplete="address-level2" maxlength="120"></label>
+        <label><span data-i18n="fCity">Ciudad</span><input placeholder=" " name="city" autocomplete="address-level2" maxlength="120"></label>
         <label><span data-i18n="fService">Servicio</span>
           <select name="service">
             <option value="Pergola" data-i18n="s1h">Pérgolas</option>
@@ -511,7 +509,7 @@
             <option value="Other" data-i18n="other">Otra cosa</option>
           </select></label>
       </div>
-      <label><span data-i18n="fMsg">Cuéntanos del proyecto</span><textarea name="message" rows="4" maxlength="2000"></textarea></label>
+      <label><span data-i18n="fMsg">Cuéntanos del proyecto</span><textarea placeholder=" " name="message" rows="4" maxlength="2000"></textarea></label>
       <div class="pics">
         <label class="picBtn"><input type="file" id="fpics" accept="image/*" multiple><span aria-hidden="true">+</span> <span data-i18n="fPics">Agrega fotos del espacio (opcional, hasta 5)</span></label>
         <ul class="picList" id="picList" aria-live="polite"></ul>
@@ -534,6 +532,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js" integrity="sha384-uteMfOloLDGt042uDz+xHGF3ym63/WQ6rFq7murQRG8Ih7QrXGEGNtWd8688sb4O" crossorigin="anonymous" defer></script>
 <script src="config.js?v=2" defer></script>
+<script src="errlog.js?v=1" defer></script>
 <script src="api.js?v=3" defer></script>
 <script src="depth3d.js?v=2" defer></script>
 <script src="site.js?v=8" defer></script>

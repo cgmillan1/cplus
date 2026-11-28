@@ -611,11 +611,11 @@ app.addEventListener('click', async e => {
       const row = await API.insert('documents', { project_id: cur.project.id, kind: d.mkdoc, lang, snapshot: snap, total: snap.totals.tot, status: 'draft' });
       cur.documents.push(row); render(); await S.docs.download(d.mkdoc, snap); S.toast(t('docMade'));
     }
-    else if (d.copylink) { try { await navigator.clipboard.writeText(d.copylink); S.toast(t('copied')); } catch (_) { prompt(t('copy'), d.copylink); } }
+    else if (d.copylink) { try { await navigator.clipboard.writeText(d.copylink); copied(b); } catch (_) { prompt(t('copy'), d.copylink); } }
     else if (d.dlsigned) { const x = cur.documents.find(y => y.id === d.dlsigned); const w = window.open('', '_blank'); API.signUrl('docs', x.file).then(u => { if (w) { w.opener = null; w.location = u; } else window.open(u, '_blank', 'noopener'); }); }
     else if (d.upsigned || 'updoc' in d) { const f = $('#docfile'); f.dataset.id = d.upsigned || ''; f.dataset.kind = d.upsigned ? '' : $('#upkind').value; f.value = ''; f.click(); }
     else if (d.dl) { const x = cur.documents.find(y => y.id === d.dl); await S.docs.download(x.kind, x.snapshot); }
-    else if ('copy' in d) { try { await navigator.clipboard.writeText($('#clink').textContent); S.toast(t('copied')); } catch (_) { getSelection().selectAllChildren($('#clink')); } }
+    else if ('copy' in d) { try { await navigator.clipboard.writeText($('#clink').textContent); copied(b); } catch (_) { getSelection().selectAllChildren($('#clink')); } }
     else if ('dup' in d) { b.disabled = true; const id = await duplicate(cur); S.toast(t('dupOk')); ctab = 'project'; openProject(id); }
     else if ('delp' in d) {
       if (!/^(ELIMINAR|DELETE)$/i.test($('#delc').value.trim())) return $('#delc').focus();
@@ -2608,4 +2608,16 @@ document.addEventListener('visibilitychange', async () => {
   if (document.visibilityState !== 'visible' || view !== 'home') return;
   try { await loadAll(); render(); } catch (_) {}
 });
+}
+
+/* copy button: the label morphs into a check and "Copied", the button grows to fit, then goes back */
+function copied(b) {
+  if (!b || b.dataset.cp) { S.toast(t('copied')); return; }
+  const w0 = b.offsetWidth, old = b.innerHTML;
+  b.dataset.cp = '1'; b.style.width = w0 + 'px';
+  b.innerHTML = `<svg class="ck" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg> ${t('copied')}`;
+  b.classList.add('copied'); b.setAttribute('aria-live', 'polite');
+  const w1 = Math.max(w0, b.scrollWidth + 4);
+  requestAnimationFrame(() => { b.style.width = w1 + 'px'; });
+  setTimeout(() => { b.classList.remove('copied'); b.innerHTML = old; b.style.width = w0 + 'px'; setTimeout(() => { b.style.width = ''; delete b.dataset.cp; }, 260); }, 1800);
 }
