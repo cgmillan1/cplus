@@ -53,7 +53,8 @@ function login() {
   <input id="em" type="email" value="${esc(lastEmail)}" autocomplete="username" placeholder="${t('email')}" aria-label="${t('email')}" style="letter-spacing:0;font-size:17px;text-align:start">
   <input id="pw" type="password" autocomplete="current-password" placeholder="${t('password')}" aria-label="${t('password')}" style="letter-spacing:0;font-size:17px;text-align:start">
   <div class="err" role="alert">${esc(err)}</div><button class="primary" type="submit"${busy ? ' disabled' : ''}>${busy ? t('loading') : t('login')}</button>
-  <p style="margin-top:14px"><button type="button" class="btn2" data-first>${t('firstLink')}</button></p>
+  ${new URLSearchParams(location.search).has('first') ? `<p style="margin-top:14px"><button type="button" class="btn2" data-first>${t('firstLink')}</button></p>` : ''}
+  <p class="legal" style="margin-top:14px;font-size:13px;opacity:.75"><a href="${L === 'en' ? 'privacy.html' : 'privacidad.html'}" target="_blank" rel="noopener">${t('privacyLink')}</a> · <a href="${L === 'en' ? 'terms.html' : 'terminos.html'}" target="_blank" rel="noopener">${t('termsLink')}</a></p>
   <div style="margin-top:16px">${S.langSeg()}</div></form></div>`;
 }
 function first() {
@@ -611,7 +612,7 @@ app.addEventListener('click', async e => {
       cur.documents.push(row); render(); await S.docs.download(d.mkdoc, snap); S.toast(t('docMade'));
     }
     else if (d.copylink) { try { await navigator.clipboard.writeText(d.copylink); S.toast(t('copied')); } catch (_) { prompt(t('copy'), d.copylink); } }
-    else if (d.dlsigned) { const x = cur.documents.find(y => y.id === d.dlsigned); window.open(API.docUrl(x.file), '_blank', 'noopener'); }
+    else if (d.dlsigned) { const x = cur.documents.find(y => y.id === d.dlsigned); const w = window.open('', '_blank'); API.signUrl('docs', x.file).then(u => { if (w) { w.opener = null; w.location = u; } else window.open(u, '_blank', 'noopener'); }); }
     else if (d.upsigned || 'updoc' in d) { const f = $('#docfile'); f.dataset.id = d.upsigned || ''; f.dataset.kind = d.upsigned ? '' : $('#upkind').value; f.value = ''; f.click(); }
     else if (d.dl) { const x = cur.documents.find(y => y.id === d.dl); await S.docs.download(x.kind, x.snapshot); }
     else if ('copy' in d) { try { await navigator.clipboard.writeText($('#clink').textContent); S.toast(t('copied')); } catch (_) { getSelection().selectAllChildren($('#clink')); } }
@@ -1311,7 +1312,7 @@ function annotate(x) {
   let tool = 'pen', col = COLORS[0], strokes = [], curS = null;
   img.crossOrigin = 'anonymous';
   img.onload = () => { const k = Math.min(1, 1600 / Math.max(img.width, img.height)); cv.width = Math.round(img.width * k); cv.height = Math.round(img.height * k); draw(); };
-  img.src = API.photoUrl(x.path) + (API.photoUrl(x.path).includes('?') ? '&' : '?') + 'a=1';
+  API.signUrl('photos', x.path).then(u => { img.src = u + (u.includes('?') ? '&' : '?') + 'a=1'; });
   const lw = () => Math.max(4, cv.width / 220);
   function draw() {
     ctx.drawImage(img, 0, 0, cv.width, cv.height);
@@ -1356,7 +1357,7 @@ async function photoReport() {
   const p = cur.project, doc = K.doc(), W = 612, M = 44;
   let y = M;
   const newPage = () => { doc.addPage(); doc.setFillColor(...K.C.dk); doc.rect(0, 0, W, 10, 'F'); doc.setFillColor(...K.C.cu); doc.rect(0, 10, W, 2, 'F'); y = 54; };
-  const toData = path => new Promise(ok => { const im = new Image(); im.crossOrigin = 'anonymous'; im.onload = () => { const k = Math.min(1, 900 / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = im.width * k; c.height = im.height * k; c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); ok({ d: c.toDataURL('image/jpeg', .8), w: c.width, h: c.height }); }; im.onerror = () => ok(null); im.src = API.photoUrl(path); });
+  const toData = path => new Promise(ok => { const im = new Image(); im.crossOrigin = 'anonymous'; im.onload = () => { const k = Math.min(1, 900 / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = im.width * k; c.height = im.height * k; c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); ok({ d: c.toDataURL('image/jpeg', .8), w: c.width, h: c.height }); }; im.onerror = () => ok(null); API.signUrl('photos', path).then(u => { im.src = u; }, () => ok(null)); });
   const line = (txt, size = 10, bold = false, col = [30, 30, 30]) => { doc.setFont('helvetica', bold ? 'bold' : 'normal'); doc.setFontSize(size); doc.setTextColor(...col); doc.splitTextToSize(String(txt), W - 2 * M).forEach(l => { if (y > 730) newPage(); doc.text(l, M, y); y += size * 1.35; }); };
   const h2 = txt => { if (y > 690) newPage(); y += 10; K.h2(doc, txt, M, y, W - 2 * M); y += 24; };
   const es = S.L !== 'en';
@@ -2231,7 +2232,7 @@ function videoBox(url) {
   d.addEventListener('click', ev => { if (ev.target === d || ev.target.closest('button')) close(); }); addEventListener('keydown', key);
   document.body.appendChild(d); d.querySelector('button').focus();
 }
-app.addEventListener('click', e => { const n = e.target.closest && e.target.closest('[data-vv]'); if (n) { e.preventDefault(); videoBox(API.photoUrl(n.dataset.vv)); } });
+app.addEventListener('click', e => { const n = e.target.closest && e.target.closest('[data-vv]'); if (n) { e.preventDefault(); API.signUrl('photos', n.dataset.vv).then(u => videoBox(u)); } });
 app.addEventListener('change', async e => {
   if (e.target.id !== 'vdfile') return; const f = e.target.files[0]; e.target.value = ''; if (!f) return;
   const mb = f.size / 1048576; if (mb > VMAX) return S.toast(t('vidBig').replace('{m}', Math.round(mb)).replace('{x}', VMAX));
