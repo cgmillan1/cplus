@@ -54,7 +54,7 @@ function login() {
   <input id="pw" type="password" autocomplete="current-password" placeholder="${t('password')}" aria-label="${t('password')}" style="letter-spacing:0;font-size:17px;text-align:start">
   <div class="err" role="alert">${esc(err)}</div><button class="primary" type="submit"${busy ? ' disabled' : ''}>${busy ? t('loading') : t('login')}</button>
   ${new URLSearchParams(location.search).has('first') ? `<p style="margin-top:14px"><button type="button" class="btn2" data-first>${t('firstLink')}</button></p>` : ''}
-  <p class="legal" style="margin-top:14px;font-size:13px;opacity:.75"><a href="${L === 'en' ? 'privacy.html' : 'privacidad.html'}" target="_blank" rel="noopener">${t('privacyLink')}</a> · <a href="${L === 'en' ? 'terms.html' : 'terminos.html'}" target="_blank" rel="noopener">${t('termsLink')}</a></p>
+  <p class="legal" style="margin-top:14px;font-size:13px;opacity:.75"><a href="${S.L === 'en' ? 'privacy.html' : 'privacidad.html'}" target="_blank" rel="noopener">${t('privacyLink')}</a> · <a href="${S.L === 'en' ? 'terms.html' : 'terminos.html'}" target="_blank" rel="noopener">${t('termsLink')}</a></p>
   <div style="margin-top:16px">${S.langSeg()}</div></form></div>`;
 }
 function first() {
