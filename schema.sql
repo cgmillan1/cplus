@@ -417,9 +417,9 @@ $$;
 revoke all on function public.work_folder(text), public.staff_folder(text) from public;
 grant execute on function public.work_folder(text), public.staff_folder(text) to authenticated;
 
-insert into storage.buckets (id, name, public) values ('photos', 'photos', true) on conflict (id) do nothing;
-insert into storage.buckets (id, name, public) values ('receipts', 'receipts', false) on conflict (id) do nothing;
-insert into storage.buckets (id, name, public) values ('docs', 'docs', true) on conflict (id) do nothing;
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types) values ('photos', 'photos', false, 52428800, array['image/*','video/*']) on conflict (id) do nothing;
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types) values ('receipts', 'receipts', false, 15728640, array['image/*','application/pdf']) on conflict (id) do nothing;
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types) values ('docs', 'docs', false, 20971520, array['application/pdf']) on conflict (id) do nothing;
 
 drop policy if exists cplus_photos_write on storage.objects;
 drop policy if exists cplus_photos_delete on storage.objects;

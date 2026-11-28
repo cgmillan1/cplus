@@ -16,6 +16,58 @@
   const kvSet = (k, v) => tx('kv', 'readwrite', s => s.put(v, k)).catch(() => {});
   const isNet = e => !navigator.onLine || /Failed to fetch|NetworkError|Load failed|network|fetch failed|timed? ?out|ERR_INTERNET/i.test(String(e && (e.message || e)));
   const local = {}; let qCount = 0, flushing = false, offline = false;
+  /* ---------- private photos and documents: signed links that expire (6 h), cached in memory ---------- */
+  const SIGN = 'sb-sign:', TTL = 6 * 3600, signed = {}; let clientTok = null, lastClientSign = 0;
+  const signedNow = (b, p) => { const x = signed[b + '/' + p]; return x && x.until > Date.now() ? x.url : null; };
+  const keep = (b, p, url) => { if (url) signed[b + '/' + p] = { url, until: Date.now() + (TTL - 600) * 1000 }; };
+  async function clientFiles() {
+    if (!sb || !clientTok) return;
+    try {
+      const { data, error } = await sb.functions.invoke('client-files', { body: { tok: clientTok } });
+      if (error || !data) return;
+      ['photos', 'docs'].forEach(b => Object.entries(data[b] || {}).forEach(([p, u]) => keep(b, p, u)));
+    } catch (_) {}
+  }
+  async function signMany(bucket, paths) {
+    const need = [...new Set(paths)].filter(p => p && !signedNow(bucket, p));
+    if (!sb || !need.length) return;
+    try {
+      const { data: { session } } = await sb.auth.getSession();
+      if (session) {
+        for (let i = 0; i < need.length; i += 100) {
+          const { data } = await sb.storage.from(bucket).createSignedUrls(need.slice(i, i + 100), TTL);
+          (data || []).forEach(x => keep(bucket, x.path, x.signedUrl));
+        }
+      } else if (clientTok && Date.now() - lastClientSign > 60000) { lastClientSign = Date.now(); await clientFiles(); }
+    } catch (_) {}
+  }
+  /* swap placeholders in src, href, poster and data-photo for signed links whenever the page changes */
+  const ATTRS = ['src', 'href', 'poster', 'data-photo'];
+  let hydrating = false, again = false;
+  async function hydrate() {
+    if (hydrating) { again = true; return; } hydrating = true;
+    try {
+      do {
+        again = false;
+        const els = document.querySelectorAll(ATTRS.map(a => `[${a}^="${SIGN}"]`).join(','));
+        if (!els.length) break;
+        const want = { photos: [], docs: [] };
+        els.forEach(el => ATTRS.forEach(a => { const v = el.getAttribute(a); if (v && v.startsWith(SIGN)) { const [b, ...rest] = v.slice(SIGN.length).split('/'); const p = rest.join('/').split(/[#?]/)[0]; if (want[b]) want[b].push(p); } }));
+        await Promise.all(Object.entries(want).map(([b, ps]) => signMany(b, ps)));
+        els.forEach(el => ATTRS.forEach(a => {
+          const v = el.getAttribute(a); if (!v || !v.startsWith(SIGN)) return;
+          const [b, ...rest] = v.slice(SIGN.length).split('/'); const full = rest.join('/'); const p = full.split(/[#?]/)[0]; const tail = full.slice(p.length);
+          const u = signedNow(b, p); if (u) el.setAttribute(a, tail.startsWith('?') ? u + '&' + tail.slice(1) : u + tail);
+        }));
+      } while (again);
+    } finally { hydrating = false; }
+  }
+  let hTimer = 0;
+  const kick = () => { clearTimeout(hTimer); hTimer = setTimeout(hydrate, 20); };
+  if (typeof MutationObserver !== 'undefined') {
+    const start = () => { new MutationObserver(kick).observe(document.documentElement, { subtree: true, childList: true, attributes: true, attributeFilter: ATTRS }); kick(); };
+    if (document.documentElement) start(); else document.addEventListener('DOMContentLoaded', start);
+  }
   const emit = (name = 'cplus-outbox', detail = {}) => window.dispatchEvent(new CustomEvent(name, { detail: { n: qCount, offline: offline || !navigator.onLine, ...detail } }));
   const recount = async () => { try { qCount = (await qAll()).length; } catch (_) {} emit(); return qCount; };
   const tmpId = () => 'tmp-' + (crypto.randomUUID ? crypto.randomUUID() : Date.now() + '-' + Math.random().toString(36).slice(2));
@@ -154,8 +206,12 @@
     },
     async removeFiles(bucket, paths) { if (paths && paths.length) { try { ok(await sb.storage.from(bucket).remove(paths)); } catch (e) { if (!isNet(e)) throw e; } } },
     async listFolder(bucket, folder) { return (ok(await sb.storage.from(bucket).list(folder, { limit: 1000 })) || []).map(f => folder + '/' + f.name); },
-    docUrl(path) { return sb.storage.from('docs').getPublicUrl(path).data.publicUrl; },
-    photoUrl(path) { if (local[path]) return local[path]; return sb.storage.from('photos').getPublicUrl(path).data.publicUrl; },
+    /* photos and docs are private: pages use short-lived signed links. photoUrl/docUrl answer at once with a
+       cached signed link, or with a placeholder ("sb-sign:bucket/path") that the watcher below swaps for a
+       signed link as soon as it is ready. signUrl waits for the real link (downloads, canvas, new windows). */
+    docUrl(path) { return signedNow('docs', path) || SIGN + 'docs/' + path; },
+    photoUrl(path) { if (local[path]) return local[path]; return signedNow('photos', path) || SIGN + 'photos/' + path; },
+    async signUrl(bucket, path) { if (bucket === 'photos' && local[path]) return local[path]; await signMany(bucket, [path]); return signedNow(bucket, path) || ''; },
     async receiptUrl(path) { if (local[path]) return local[path]; return ok(await sb.storage.from('receipts').createSignedUrl(path, 600)).signedUrl; },
 
     /* team and roles */
@@ -173,7 +229,7 @@
     async uploadLeadPhoto(blob, folder, n) { const path = `new/${folder}/${n}.jpg`; ok(await sb.storage.from('lead_photos').upload(path, blob, { contentType: 'image/jpeg', upsert: false })); return path; },
     async leadPhotoUrls(paths) { if (!paths.length) return {}; const r = ok(await sb.storage.from('lead_photos').createSignedUrls(paths, 3600)); return Object.fromEntries(r.filter(x => x.signedUrl).map(x => [x.path, x.signedUrl])); },
     /* client side: no login, only the private token */
-    async clientProject(tok) { return ok(await sb.rpc('client_project', { tok })); },
+    async clientProject(tok) { clientTok = tok; const r = ok(await sb.rpc('client_project', { tok })); if (r) { lastClientSign = Date.now(); await clientFiles(); } return r; },
     async clientComment(tok, who, msg) { ok(await sb.rpc('client_comment', { tok, who, msg })); },
     async clientDecide(tok, co, approve, who) { ok(await sb.rpc('client_decide', { tok, co, approve, who })); },
     /* usage insights: which buttons and screens are used (no personal data) and the Suggestions box */
