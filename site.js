@@ -97,7 +97,7 @@
     $$('[data-lang]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.lang === L)));
     $$('[data-cap]').forEach(n => { const p = P[+n.dataset.cap]; n.textContent = cap(p); });
     $$('[data-catname]').forEach(n => { n.textContent = catName(n.dataset.catname); });
-    $$('[data-alt]').forEach(n => { n.alt = cap(P[+n.dataset.alt]); });
+    $$('[data-alt]').forEach(n => { n.alt = n.closest('button, figure') ? '' : cap(P[+n.dataset.alt]); }); /* the caption next to the photo already names it */
     if (viewerIdx >= 0) $('#vCap').textContent = cap(P[viewerIdx]);
     document.title = t('title');
   }
