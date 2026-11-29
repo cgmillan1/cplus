@@ -147,6 +147,21 @@ S.calc = function (b) {
   return r;
 };
 
+/* Smooth screen changes (crossfade) and one element that travels between screens (shared element).
+   Falls back to an instant change when the browser has no View Transitions or the user prefers less motion. */
+S.vt = function (fn, toSel, fromEl) {
+  const ok = document.startViewTransition && !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+  if (!ok) return fn();
+  if (fromEl) fromEl.style.viewTransitionName = 'hero-title';
+  let to = null;
+  const tr = document.startViewTransition(() => {
+    if (fromEl) fromEl.style.viewTransitionName = '';
+    fn();
+    to = toSel ? document.querySelector(toSel) : null;
+    if (to) to.style.viewTransitionName = 'hero-title';
+  });
+  tr.finished.finally(() => { if (to) to.style.viewTransitionName = ''; });
+};
 S.toast = function (msg, undo) {
   document.querySelector('.toast')?.remove();
   const d = document.createElement('div'); d.className = 'toast'; d.setAttribute('role', 'status');

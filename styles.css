@@ -919,3 +919,22 @@ button.copied{background:#1f7a46!important;color:#fff!important;border-color:#1f
 button.copied .ck path{stroke-dasharray:24;stroke-dashoffset:24;animation:ckdraw .32s .05s ease-out forwards}
 @keyframes ckdraw{to{stroke-dashoffset:0}}
 @media (prefers-reduced-motion:reduce){button[data-copylink],button[data-copy]{transition:none}button.copied .ck path{animation:none;stroke-dashoffset:0}}
+
+/* View Transitions: quick crossfade between screens, project title travels from its card to the page */
+::view-transition-old(root),::view-transition-new(root){animation-duration:.22s;animation-timing-function:ease-out}
+::view-transition-group(hero-title){animation-duration:.34s;animation-timing-function:cubic-bezier(.2,.8,.2,1)}
+::view-transition-old(hero-title),::view-transition-new(hero-title){height:100%;object-fit:none;object-position:left center}
+@media (prefers-reduced-motion:reduce){::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important}}
+
+/* leads pipeline */
+.lead .lmsg{margin:6px 0 0;white-space:pre-wrap}
+.lead .lpics{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.lead .lpics img{object-fit:cover;border-radius:10px;display:block}
+.lead .lcontact{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.lead .lcontact a{min-height:44px;display:inline-flex;align-items:center;text-decoration:none}
+.lead .lsms{display:block;margin-top:6px}
+.lead details.ledit{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
+.lead details.ledit summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+.lead .grid2 label{display:flex;flex-direction:column;gap:4px;font-weight:600;font-size:14px}
+.lead .grid2 input,.lead .grid2 select,.lead .grid2 textarea{padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);min-height:44px;font-size:16px;font-weight:400;color:inherit}
+.lead .grid2 .full{grid-column:1/-1}
+.pill.late{background:#fde2df;color:#a3261a}
+.pill.ls-won{background:#dff3e4;color:#1d6b33}.pill.ls-lost,.pill.ls-archived{background:#eee;color:#666}.pill.ls-quoted{background:#e3ecfb;color:#1f4f9c}

@@ -6,6 +6,21 @@ let pfilter = 'all', creating = false, leads = [], lastEmail = '', view = 'boot'
 S.setLang(S.L);
 
 /* ---------- UI v2: compact summaries (no cents), folding reports, dropdown menus ---------- */
+S.addText({
+  hv_leads: 'Leads', lNew1: '1 solicitud nueva', lNewN: '{n} solicitudes nuevas', lDue1: '1 seguimiento para hoy', lDueN: '{n} seguimientos para hoy', lSee: 'Ver leads',
+  lLate: 'Atrasado', lToday: 'Seguimiento hoy', lst_new: 'Nuevo', lst_contacted: 'Contactado', lst_quoted: 'Cotizado', lst_won: 'Ganado', lst_lost: 'Perdido', lst_archived: 'Archivado',
+  lSmsYes: 'Aceptó recibir textos el {d}.', lSmsNo: 'No marcó la casilla de textos: llámale o escríbele por correo; mándale texto solo para responder lo que pidió.',
+  lManage: 'Etapa, seguimiento y notas', lStage: 'Etapa', lFollow: 'Próximo seguimiento', lQuote: 'Monto cotizado', lLost: 'Por qué se perdió', lLostPh: 'Ej. eligió a otro, precio, ya no lo hará',
+  lNotes: 'Notas', lNotesPh: 'Lo que hablaron, medidas, cuándo volver a llamar', lOpenProj: 'Abrir proyecto', lOpenQuoted: 'Cotizado abierto', lWonMonth: 'Ganados este mes', lRate: 'Tasa de cierre',
+  lOpen: 'Abiertos', lNone: 'No hay leads en esta etapa.'
+}, {
+  hv_leads: 'Leads', lNew1: '1 new request', lNewN: '{n} new requests', lDue1: '1 follow-up due today', lDueN: '{n} follow-ups due today', lSee: 'See leads',
+  lLate: 'Overdue', lToday: 'Follow up today', lst_new: 'New', lst_contacted: 'Contacted', lst_quoted: 'Quoted', lst_won: 'Won', lst_lost: 'Lost', lst_archived: 'Archived',
+  lSmsYes: 'Agreed to receive texts on {d}.', lSmsNo: 'Did not check the text box: call or email; text only to answer what they asked.',
+  lManage: 'Stage, follow-up and notes', lStage: 'Stage', lFollow: 'Next follow-up', lQuote: 'Quoted amount', lLost: 'Why it was lost', lLostPh: 'E.g. chose someone else, price, not doing it',
+  lNotes: 'Notes', lNotesPh: 'What you talked about, measurements, when to call back', lOpenProj: 'Open project', lOpenQuoted: 'Open quotes', lWonMonth: 'Won this month', lRate: 'Close rate',
+  lOpen: 'Open', lNone: 'No leads in this stage.'
+});
 S.addText({ uiContact: 'Contactar', uiMore: 'Más opciones', uiReports: 'Reportes', uiReportsS: 'Toca un reporte para abrirlo.' }, { uiContact: 'Contact', uiMore: 'More options', uiReports: 'Reports', uiReportsS: 'Tap a report to open it.' });
 const m0 = n => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(Math.round(+n || 0));
 const stat = (l, v, cls = '', e = '') => `<div class="st ${cls}"><small>${l}</small><b>${typeof v === 'number' ? m0(v) : v}</b>${e ? `<em>${e}</em>` : ''}</div>`;
@@ -144,6 +159,7 @@ function home() {
   if (hview === 'dash') return topbar() + `<main><div class="wrap">${hnav()}${dashView()}</div></main>`;
   if (hview === 'feed') return topbar() + `<main><div class="wrap">${hnav()}<div class="secthead"><h1>${t('feedT')}</h1></div><p class="sub">${t('feedS')}</p><div class="card">${feedHtml(events(B))}</div></div></main>`;
   if (hview === 'taxes') return topbar() + `<main><div class="wrap">${hnav()}${taxView()}</div></main>`;
+  if (hview === 'leads') return topbar() + `<main><div class="wrap">${hnav()}${leadsView()}</div></main>`;
   if (hview === 'crew') return topbar() + `<main><div class="wrap">${hnav()}${crewView()}</div></main>`;
   if (hview === 'history' && isAdmin()) return topbar() + `<main><div class="wrap">${hnav()}${historyView()}</div></main>`;
   if (hview === 'inbox') return topbar() + `<main><div class="wrap">${hnav()}${inboxView()}</div></main>`;
@@ -200,17 +216,57 @@ function newForm() {
   <div class="npbar"><button class="btn2" type="button" data-cancelnew>${t('cancel')}</button><button class="primary" type="submit">${t('create')}</button></div>
   </form>`;
 }
+/* ---------- leads: pipeline ---------- */
+let lstage = 'open';
+const LSTAGES = ['new', 'contacted', 'quoted', 'won', 'lost', 'archived'];
+const LOPEN = ['new', 'contacted', 'quoted'];
+const svcName = x => { const k = 'svc_' + x, v = t(k); return v && v !== k ? v : x; };
+const plusDays = n => new Date(Date.now() + n * 864e5 - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
+const leadDue = l => LOPEN.includes(l.status) && l.next_follow_up && l.next_follow_up <= S.today();
+const leadCounts = () => ({ fresh: leads.filter(l => l.status === 'new').length, due: leads.filter(leadDue).length });
 function leadsCard() {
-  const open = leads.filter(l => l.status === 'new' || l.status === 'contacted');
-  if (!open.length) return '';
-  return `<div class="card"><h2>${t('leads')} <span class="badge">${open.filter(l => l.status === 'new').length || ''}</span></h2><p class="sub">${t('leadsSub')}</p>
-  ${open.map(l => { const tel = (l.phone || '').replace(/[^\d+]/g, ''), wa = tel.replace(/\D/g, '');
-    return `<div class="co"><div class="top2"><b>${esc(l.name)}</b><span class="pill ${l.status === 'new' ? 'pending' : 'paid'}">${t('lead_' + l.status)}</span></div>
-    <small class="sub">${fdate(l.created_at)}${l.service ? ' · ' + esc(l.service) : ''}${l.city ? ' · ' + esc(l.city) : ''} · ${l.lang === 'en' ? 'English' : 'Español'}</small>
-    ${l.message ? `<p style="margin:6px 0 0;white-space:pre-wrap">${esc(l.message)}</p>` : ''}
-    ${(l.photos || []).length ? `<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px">${l.photos.map((p, i) => leadUrls[p] ? `<a href="${esc(leadUrls[p])}" target="_blank" rel="noopener"><img src="${esc(leadUrls[p])}" alt="${t('photo')} ${i + 1}" width="88" height="88" style="object-fit:cover;border-radius:10px;display:block"></a>` : '').join('')}</div>` : ''}
-    <div class="acts">${menu(t('uiContact') + ' ▾', (l.phone ? `<a href="tel:${esc(tel)}">${esc(l.phone)}</a><a href="https://wa.me/${wa.length === 10 ? '1' + wa : wa}" target="_blank" rel="noopener">WhatsApp</a>` : '') + (l.email ? `<a href="mailto:${esc(l.email)}">${esc(l.email)}</a>` : ''))}
-    <button class="primary" data-leadp="${l.id}">${t('leadToProject')}</button>${menu('<span aria-hidden="true">⋯</span><span class="sr">' + t('uiMore') + '</span>', `${l.status === 'new' ? `<button data-leadst="${l.id}:contacted">${t('lead_contacted')}</button>` : ''}<button data-leadst="${l.id}:archived">${t('archive')}</button>`, 'r')}</div></div>`; }).join('')}</div>`;
+  const { fresh, due } = leadCounts();
+  if (!fresh && !due) return '';
+  const parts = [fresh ? t(fresh === 1 ? 'lNew1' : 'lNewN').replace('{n}', fresh) : '', due ? t(due === 1 ? 'lDue1' : 'lDueN').replace('{n}', due) : ''].filter(Boolean);
+  return `<button class="card rvbanner" data-hv="leads"><b>${parts.join(' · ')}</b><span>${t('lSee')} →</span></button>`;
+}
+function leadWa(l) {
+  const d = (l.phone || '').replace(/\D/g, ''); if (!d) return '';
+  const svc = l.service ? svcName(l.service).toLowerCase() : '';
+  const msg = l.lang === 'en'
+    ? `Hi ${l.name.split(' ')[0]}, this is ${'C Plus'}. We got your request${svc ? ' for ' + svc : ''}. When is a good time for us to come take a look?`
+    : `Hola ${l.name.split(' ')[0]}, te saluda ${'C Plus'}. Recibimos tu solicitud${svc ? ' de ' + svc : ''}. ¿Cuándo te queda bien que pasemos a ver el trabajo?`;
+  return `https://wa.me/${d.length === 10 ? '1' + d : d}?text=${encodeURIComponent(msg)}`;
+}
+function leadCard(l) {
+  const tel = (l.phone || '').replace(/[^\d+]/g, ''), wa = leadWa(l), due = leadDue(l), late = due && l.next_follow_up < S.today();
+  const inp = (f, type, extra = '') => `data-t="leads" data-id="${l.id}" data-f="${f}" ${extra}`;
+  return `<div class="co lead" id="lead-${l.id}"><div class="top2"><b>${esc(l.name)}</b><span>${due ? `<span class="pill ${late ? 'late' : 'pending'}">${t(late ? 'lLate' : 'lToday')}</span> ` : ''}<span class="pill ls-${l.status}">${t('lst_' + l.status)}</span></span></div>
+  <small class="sub">${fdate(l.created_at)}${l.service ? ' · ' + esc(svcName(l.service)) : ''}${l.city ? ' · ' + esc(l.city) : ''} · ${l.lang === 'en' ? 'English' : 'Español'}${l.quote_amount != null && ['quoted', 'won'].includes(l.status) ? ' · <b>' + money(+l.quote_amount) + '</b>' : ''}</small>
+  ${l.message ? `<p class="lmsg">${esc(l.message)}</p>` : ''}
+  ${(l.photos || []).length ? `<div class="lpics">${l.photos.map((p, i) => leadUrls[p] ? `<a href="${esc(leadUrls[p])}" target="_blank" rel="noopener"><img src="${esc(leadUrls[p])}" alt="${t('photo')} ${i + 1}" width="88" height="88" loading="lazy"></a>` : '').join('')}</div>` : ''}
+  <div class="lcontact">${tel ? `<a class="btn2" href="tel:${esc(tel)}">${t('call')}</a>` : ''}${wa ? `<a class="btn2" href="${esc(wa)}" target="_blank" rel="noopener">WhatsApp</a>` : ''}${l.email ? `<a class="btn2" href="mailto:${esc(l.email)}">${t('mail')}</a>` : ''}</div>
+  ${tel ? `<small class="sub lsms">${l.sms_consent_at ? t('lSmsYes').replace('{d}', fdate(l.sms_consent_at)) : t('lSmsNo')}</small>` : ''}
+  <details class="ledit"${l.status === 'new' ? '' : ' open'}><summary>${t('lManage')}</summary><div class="grid2">
+    <label>${t('lStage')}<select ${inp('status')}>${LSTAGES.map(s => `<option value="${s}"${l.status === s ? ' selected' : ''}>${t('lst_' + s)}</option>`).join('')}</select></label>
+    <label>${t('lFollow')}<input type="date" value="${esc(l.next_follow_up || '')}" ${inp('next_follow_up')}></label>
+    ${['quoted', 'won'].includes(l.status) ? `<label>${t('lQuote')}<input type="number" min="0" step="1" inputmode="decimal" value="${l.quote_amount ?? ''}" ${inp('quote_amount')}></label>` : ''}
+    ${l.status === 'lost' ? `<label>${t('lLost')}<input maxlength="200" value="${esc(l.lost_reason || '')}" placeholder="${t('lLostPh')}" ${inp('lost_reason')}></label>` : ''}
+    <label class="full">${t('lNotes')}<textarea rows="2" maxlength="4000" placeholder="${t('lNotesPh')}" ${inp('notes')}>${esc(l.notes || '')}</textarea></label>
+  </div></details>
+  <div class="acts">${l.status !== 'won' ? `<button class="primary" data-leadp="${l.id}">${t('leadToProject')}</button>` : (l.project_id ? `<button class="btn2" data-open="${l.project_id}">${t('lOpenProj')}</button>` : '')}${l.status !== 'archived' ? `<button class="btn2" data-leadst="${l.id}:archived">${t('archive')}</button>` : ''}</div></div>`;
+}
+function leadsView() {
+  const n = s => s === 'open' ? leads.filter(l => LOPEN.includes(l.status)).length : leads.filter(l => l.status === s).length;
+  const list = leads.filter(l => lstage === 'open' ? LOPEN.includes(l.status) : l.status === lstage)
+    .sort((x, y) => (leadDue(y) - leadDue(x)) || String(x.next_follow_up || '9').localeCompare(String(y.next_follow_up || '9')) || String(y.created_at).localeCompare(String(x.created_at)));
+  const quoted = leads.filter(l => l.status === 'quoted').reduce((a, l) => a + (+l.quote_amount || 0), 0);
+  const month = S.today().slice(0, 7), wonM = leads.filter(l => l.status === 'won' && String(l.updated_at || l.created_at).slice(0, 7) === month).length;
+  const closed = leads.filter(l => l.status === 'won' || l.status === 'lost').length, rate = closed ? Math.round(100 * leads.filter(l => l.status === 'won').length / closed) : null;
+  return `<div class="secthead"><h1>${t('leads')}</h1></div><p class="sub">${t('leadsSub')}</p>
+  <section class="card sum"><div class="sts">${stat(t('lOpenQuoted'), quoted)}<div class="st"><small>${t('lWonMonth')}</small><b>${wonM}</b></div>${rate == null ? '' : `<div class="st"><small>${t('lRate')}</small><b>${rate}%</b></div>`}</div></section>
+  <div class="filters" role="group" aria-label="${t('lStage')}">${['open', ...LSTAGES].map(s => `<button data-lf="${s}" class="${lstage === s ? 'on' : ''}" aria-pressed="${lstage === s}">${t(s === 'open' ? 'lOpen' : 'lst_' + s)} <span class="cnt">${n(s)}</span></button>`).join('')}</div>
+  <div class="card" id="leads">${list.length ? list.map(leadCard).join('') : `<p class="sub">${t('lNone')}</p>`}</div>`;
 }
 function project() {
   const u = unseen(cur), p = cur.project;
@@ -420,7 +476,7 @@ function openProject(id) {
   view = 'project'; ctab = ctab || 'dash'; try { history.replaceState(null, '', '#' + id); } catch (_) {}
   render(); scrollTo(0, 0);
 }
-const rowOf = (tb, id) => tb === 'projects' ? cur.project : tb === 'settings' ? settings : cur[tb].find(r => r.id === id);
+const rowOf = (tb, id) => tb === 'leads' ? leads.find(r => r.id === id) : tb === 'projects' ? cur.project : tb === 'settings' ? settings : cur[tb].find(r => r.id === id);
 const DEF = {
   items: () => ({ kind: 'mat', description: '', qty: 1, price: 0 }), materials: () => ({ name: '', qty: 1, unit: '' }), steps: () => ({ title: '' }),
   milestones: () => ({ label: '', amount: 0 }), budget: () => ({ category: '', amount: 0 }), change_orders: () => ({ title: '', kind: 'mat', amount: 0, status: 'draft' })
@@ -433,6 +489,12 @@ async function save(tb, id, f, v) {
     if (tb === 'targets' && !row) { const r = await API.insert('targets', { project_id: cur.project.id, [f]: v }); cur.targets.push(r); setDot(t('saved') + ' ✓'); return true; }
     const patch = { [f]: v };
     if (tb === 'materials' && f === 'purchased' && v && !row.purchased_on) patch.purchased_on = S.today();
+    if (tb === 'leads' && f === 'status') {
+      if (v === 'contacted') { patch.last_contact_at = new Date().toISOString(); if (!row.next_follow_up || row.next_follow_up < S.today()) patch.next_follow_up = plusDays(3); }
+      if (v === 'quoted' && (!row.next_follow_up || row.next_follow_up < S.today())) patch.next_follow_up = plusDays(5);
+      if (['won', 'lost', 'archived'].includes(v)) patch.next_follow_up = null;
+    }
+    if (tb === 'leads' && f === 'quote_amount') patch.quote_amount = v === '' || v == null ? null : Math.max(0, +v || 0);
     const res = tb === 'settings' ? await API.saveSettings(patch) : await API.update(tb, id, patch);
     Object.assign(row, res || patch); setDot(t('saved') + ' ✓');
     return true;
@@ -446,7 +508,7 @@ app.addEventListener('change', async e => {
   if (d.setrole) { try { const r = await API.setRole(d.setrole, n.value); Object.assign(team.find(m => m.user_id === d.setrole), r); S.toast(t('saved') + ' ✓'); } catch (x) { fail(x); } return render(); }
   if (!d.f) return;
   let v = n.type === 'checkbox' ? n.checked : n.value;
-  if (n.type === 'number') v = v === '' ? (d.f === 'est_cost' || d.f === 'labor_rate' || d.f === 'approve_over' ? null : 0) : +v;
+  if (n.type === 'number') v = v === '' ? (d.f === 'est_cost' || d.f === 'labor_rate' || d.f === 'approve_over' || d.f === 'quote_amount' ? null : 0) : +v;
   if (n.type === 'date' && !v) v = null;
   if ((d.f === 'budget_id' || d.f === 'assigned_to') && !v) v = null;
   if (d.t === 'projects' && (d.f === 'client_phone' || d.f === 'client_phone2') && v) { if (!S.phoneOk(v)) { S.toast(t('errPhone')); n.setAttribute('aria-invalid', 'true'); return n.focus(); } v = S.fmtPhone(v); n.value = v; n.removeAttribute('aria-invalid'); }
@@ -557,18 +619,19 @@ app.addEventListener('click', async e => {
     }
     else if ('logout' in d) { await API.signOut(); B = []; cur = null; me = null; team = []; taxRows = null; hview = 'projects'; view = 'login'; render(); }
     else if ('hideinstall' in d) { try { localStorage.setItem('cplus-noinstall', '1'); } catch (_) {} render(); }
-    else if (d.leadst) { const [id, st] = d.leadst.split(':'); const l = leads.find(x => x.id === id); Object.assign(l, await API.update('leads', id, { status: st })); render(); }
+    else if (d.leadst) { const [id, st] = d.leadst.split(':'); const l = leads.find(x => x.id === id); Object.assign(l, await API.update('leads', id, { status: st, next_follow_up: null })); render(); }
+    else if (d.lf) { lstage = d.lf; S.vt(() => render()); }
     else if (d.leadp) {
       const l = leads.find(x => x.id === d.leadp);
       const p = await API.insert('projects', { title: l.service || (S.L === 'es' ? 'Nuevo proyecto' : 'New project'), client_name: l.name, client_phone: S.fmtPhone(l.phone), client_email: (l.email || '').toLowerCase(), address: l.city, details: l.message || '', status: 'estimate_sent' });
-      Object.assign(l, await API.update('leads', l.id, { status: 'won', project_id: p.id }));
+      Object.assign(l, await API.update('leads', l.id, { status: 'won', project_id: p.id, next_follow_up: null }));
       const nb = blank(p);
       if (l.message) { try { nb.comments.push(await API.insert('comments', { project_id: p.id, author: 'client', name: l.name, body: l.message, seen: true })); } catch (_) {} }
       B.unshift(nb); ctab = 'project'; openProject(p.id);
     }
-    else if (d.open) { ctab = d.ctabgo || 'dash'; openProject(d.open); }
-    else if ('home' in d) { view = 'home'; cur = null; try { history.replaceState(null, '', location.pathname); } catch (_) {} render(); scrollTo(0, 0); }
-    else if (d.ctab) { ctab = d.ctab; if (d.focus) setTimeout(() => { const f = document.querySelector(`[data-t="projects"][data-f="${d.focus}"]`); if (f) { f.scrollIntoView({ block: 'center' }); f.focus(); } }, 30); if (ctab === 'messages' && unseen(cur)) { await API.markSeen(cur.project.id); cur.comments.forEach(c => c.seen = true); } render(); scrollTo(0, 0); }
+    else if (d.open) { const id = d.open, tab = d.ctabgo || 'dash'; S.vt(() => { ctab = tab; openProject(id); }, '.phead .titleinp', b.querySelector('h3')); }
+    else if ('home' in d) { const back = cur && cur.project.id; S.vt(() => { view = 'home'; cur = null; try { history.replaceState(null, '', location.pathname); } catch (_) {} render(); scrollTo(0, 0); }, back ? `[data-open="${back}"] h3` : null, document.querySelector('.phead .titleinp')); }
+    else if (d.ctab) { ctab = d.ctab; if (d.focus) setTimeout(() => { const f = document.querySelector(`[data-t="projects"][data-f="${d.focus}"]`); if (f) { f.scrollIntoView({ block: 'center' }); f.focus(); } }, 30); if (ctab === 'messages' && unseen(cur)) { await API.markSeen(cur.project.id); cur.comments.forEach(c => c.seen = true); } S.vt(() => { render(); scrollTo(0, 0); }); }
     else if ('newp' in d) { creating = true; render(); $('#newpf')?.scrollIntoView({ block: 'start' }); $('#np-name')?.focus(); }
     else if ('cancelnew' in d) { creating = false; render(); }
     else if (d.pf) { pfilter = d.pf; render(); }
@@ -1021,6 +1084,7 @@ function dashView() {
   const per = [['month', t('dpMonth')], ['q', t('dpQ')], ['ytd', t('dpYtd')], ['12m', t('dp12')]];
   const tile = (l, v, cls = '', e = '') => `<div class="kpi dk ${cls}"><small>${l}</small><b>${typeof v === 'number' ? money(v) : v}</b>${e ? `<em>${e}</em>` : ''}</div>`;
   const att = [];
+  { const lc = leadCounts(); if (lc.fresh || lc.due) att.push(`<button class="alrow" data-hv="leads"><span><b>${[lc.fresh ? t(lc.fresh === 1 ? 'lNew1' : 'lNewN').replace('{n}', lc.fresh) : '', lc.due ? t(lc.due === 1 ? 'lDue1' : 'lDueN').replace('{n}', lc.due) : ''].filter(Boolean).join(' · ')}</b><small>${t('lSee')}</small></span><span aria-hidden="true">→</span></button>`); }
   if (d.review.length) att.push(`<button class="alrow" data-hv="review"><span><b>${d.review.length} ${t(d.review.length === 1 ? 'dRev1' : 'dRevN')}</b><small>${money(d.review.reduce((a, b) => a + (+b.project.contract_amount || 0), 0))} ${t('dInContracts')}</small></span><span aria-hidden="true">→</span></button>`);
   d.overCats.slice(0, 4).forEach(o => att.push(`<button class="alrow" data-open="${o.b.project.id}"><span><b>${esc(o.b.project.title)} · ${esc(o.x.category)}</b><small class="neg">${t('overBy')} ${money(o.over)}</small></span><span aria-hidden="true">→</span></button>`));
   if (d.late.length) att.push(`<div class="alrow"><span><b>${d.late.length} ${t('dLate')}</b><small>${d.late.slice(0, 3).map(x => esc(x.s.title) + ' · ' + esc(x.b.project.title)).join(' / ')}</small></span></div>`);
@@ -1060,7 +1124,7 @@ function dashView() {
 
 function hnav() {
   const nr = B.filter(b => rvOf(b.project) === 'review').length;
-  return `<div class="hnav" role="tablist">${[...(isAdmin() ? [['dash', t('hv_dash')]] : []), ['projects', t('hv_projects')], ['crew', t('hv_crew'), B.filter(b => rvOf(b.project) === 'approved' && stOf(b.project) !== 'done' && jc(b).st === 'over').length], ['inbox', t('hv_inbox'), allUnread()], ['review', t('hv_review'), nr], ['feed', t('hv_feed')], ['taxes', t('hv_taxes')], ...(isAdmin() ? [['history', t('hv_history')]] : [])].map(([k, l, n]) => `<button role="tab" data-hv="${k}" aria-selected="${hview === k}" class="${hview === k ? 'on' : ''}">${hvIco(k)}<span class="hvl">${l}</span>${n ? ` <span class="badge">${n}</span>` : ''}</button>`).join('')}${sideFoot()}</div>`;
+  return `<div class="hnav" role="tablist">${[...(isAdmin() ? [['dash', t('hv_dash')]] : []), ['projects', t('hv_projects')], ['leads', t('hv_leads'), leadCounts().fresh + leadCounts().due], ['crew', t('hv_crew'), B.filter(b => rvOf(b.project) === 'approved' && stOf(b.project) !== 'done' && jc(b).st === 'over').length], ['inbox', t('hv_inbox'), allUnread()], ['review', t('hv_review'), nr], ['feed', t('hv_feed')], ['taxes', t('hv_taxes')], ...(isAdmin() ? [['history', t('hv_history')]] : [])].map(([k, l, n]) => `<button role="tab" data-hv="${k}" aria-selected="${hview === k}" class="${hview === k ? 'on' : ''}">${hvIco(k)}<span class="hvl">${l}</span>${n ? ` <span class="badge">${n}</span>` : ''}</button>`).join('')}${sideFoot()}</div>`;
 }
 function homeTools() {
   return `<div class="htools"><label class="search"><span class="sr">${t('search')}</span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="hq" type="search" value="${esc(q)}" placeholder="${t('search')}" autocomplete="off"></label>
@@ -2295,7 +2359,7 @@ S.addText({ckpGood:'Buenos días',ckpAfter:'Buenas tardes',ckpEve:'Buenas noches
   sbWeek:'To collect this week',sbWeekS1:'1 payment · due {d}',sbWeekSN:'{n} payments · next {d}',sbLate1:'1 late payment',sbLateN:'{n} late payments',sbOwed:'To collect',sbOwedS:'from approved projects',sbAdmin:'Admin',sbMgr:'Project manager'});
 
 const HVI = { dash: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>', projects: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>',
-  crew: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5"/><circle cx="17.5" cy="9" r="2.5"/>', inbox: '<path d="M4 5h16v11H8l-4 4z"/>',
+  crew: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5"/><circle cx="17.5" cy="9" r="2.5"/>', inbox: '<path d="M4 5h16v11H8l-4 4z"/>', leads: '<path d="M3 5h18l-7 8v6l-4 2v-8z"/>',
   review: '<path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/>', feed: '<path d="M4 6h16M4 12h16M4 18h10"/>',
   taxes: '<path d="M6 2h9l4 4v16H6z"/><path d="M14 2v5h5"/><path d="M9 13h6M9 17h4"/>', history: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>' };
 const hvIco = k => HVI[k] ? `<svg class="hvi" viewBox="0 0 24 24" aria-hidden="true">${HVI[k]}</svg>` : '';
@@ -2545,7 +2609,7 @@ function cmItems(mode, qq) {
   G.push([t('cmClients'), Object.entries(cl).slice(0, 4).map(([n, bs]) => ({ l: n, s: `${bs.length} ${t(bs.length === 1 ? 'cmProj1' : 'cmProjN')}`, run: () => bs.length === 1 ? act({ open: bs[0].project.id }) : (q = n, act({ hv: 'projects' })) }))]);
   G.push([t('cmInvoices'), B.flatMap(b => invOf(b).map(i => ({ i, b }))).filter(({ i, b }) => hit(i.number, i.bill_to, b.project.title, b.project.client_name, i.amount)).slice(0, 5)
     .map(({ i, b }) => ({ l: `${i.number || t('invoice')} · ${m0(+i.amount || 0)}`, s: `${b.project.title || ''} · ${t('inv_' + (invState(i) === 'late' ? 'sent' : invState(i)))}${invState(i) === 'late' ? ' · ' + t('inv_late').replace('{n}', invDays(i)) : ''}`, run: () => act({ open: b.project.id, ctabgo: 'invoices' }) }))]);
-  const secs = [...(isAdmin() ? [['dash', t('hv_dash')]] : []), ['projects', t('hv_projects')], ['crew', t('hv_crew')], ['inbox', t('hv_inbox')], ['review', t('hv_review')], ['feed', t('hv_feed')], ['taxes', t('hv_taxes')], ['settings', t('settingsNav')]];
+  const secs = [...(isAdmin() ? [['dash', t('hv_dash')]] : []), ['projects', t('hv_projects')], ['leads', t('hv_leads')], ['crew', t('hv_crew')], ['inbox', t('hv_inbox')], ['review', t('hv_review')], ['feed', t('hv_feed')], ['taxes', t('hv_taxes')], ['settings', t('settingsNav')]];
   G.push([t('cmGo'), secs.filter(([, l]) => hit(l)).map(([k, l]) => ({ l, run: () => act({ hv: k }) }))]);
   return G.filter(g => g[1].length);
 }
