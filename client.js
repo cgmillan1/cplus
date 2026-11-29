@@ -89,7 +89,7 @@ async function load() {
 app.addEventListener('click', async e => {
   const x = e.target.closest('button'); if (!x || (x.type === 'submit' && x.form)) return; const d = x.dataset;
   if (d.lang) { S.setLang(d.lang); render(); }
-  else if (d.tab) { tab = d.tab; render(); $('.tabs')?.scrollIntoView({ block: 'start' }); }
+  else if (d.tab) { S.vt(() => { tab = d.tab; render(); }); $('.tabs')?.scrollIntoView({ block: 'start' }); }
   else if (d.mf) { mf = d.mf; render(); }
   else if ('reload' in d) { state = b ? 'ok' : 'loading'; render(); load(); }
   else if ('print' in d) S.printEstimate(b, contact);
