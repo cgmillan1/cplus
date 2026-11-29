@@ -150,6 +150,7 @@ function settingsView() {
   return topbar() + `<main><div class="wrap"><div class="secthead"><h1>${t('settingsNav')}</h1>${back}</div>
   ${pushCard()}${isAdmin() ? esignSettings() : ''}${company}${isAdmin() ? teamCard() : ''}${accountCard()}
   <div class="card"><h2>${t('lang')}</h2><div style="margin-top:10px">${S.langSeg()}</div></div>
+  <div class="card"><h2>${t('privT')}</h2><label class="chk" style="display:flex;gap:10px;align-items:flex-start;margin-top:10px"><input type="checkbox" id="usageon" ${window.Insights && window.Insights.isOff && window.Insights.isOff() ? '' : 'checked'}><span>${t('privUsage')}<br><small class="sub">${t('privUsageS')}</small></span></label></div>
   <p style="text-align:center;margin:22px 0"><button class="btn2 danger" data-logout>${t('logout')}</button></p></div></main>`;
 }
 function home() {
@@ -504,6 +505,7 @@ async function save(tb, id, f, v) {
 app.addEventListener('change', async e => {
   const n = e.target, d = n.dataset;
   if (n.id === 'doclang') { docLang = n.value; return; }
+  if (n.id === 'usageon') { window.Insights && window.Insights.setOff && window.Insights.setOff(!n.checked); S.toast(t('saved') + ' ✓'); return; }
   if (n.id === 'nuf') { pending = [...n.files]; const c = $('#nuc'); if (c) c.textContent = pending.length ? pending.length + ' ' + t('photosSel') : ''; return; }
   if (d.setrole) { try { const r = await API.setRole(d.setrole, n.value); Object.assign(team.find(m => m.user_id === d.setrole), r); S.toast(t('saved') + ' ✓'); } catch (x) { fail(x); } return render(); }
   if (!d.f) return;
@@ -2274,10 +2276,11 @@ f_approval:'Approval',f_approval_note:'Reason',f_est_mat:'Estimated materials',f
 let netSt = { n: 0, offline: false };
 function paintNet() {
   const el = $('#netst'); if (!el) return; const { n, offline } = netSt;
-  el.hidden = !offline && !n; el.className = 'netst' + (offline ? ' off' : '');
-  el.textContent = offline ? t('netOff') + (n ? ' · ' + t('netWait').replace('{n}', n) : '') : n ? t('netUp').replace('{n}', n) : '';
+  const fresh = netSt.fresh && !offline && !n;
+  el.hidden = !offline && !n && !fresh; el.className = 'netst' + (offline ? ' off' : '');
+  el.textContent = offline ? t('netOff') + (n ? ' · ' + t('netWait').replace('{n}', n) : '') : n ? t('netUp').replace('{n}', n) : fresh ? t('netFresh') : '';
 }
-addEventListener('cplus-outbox', e => { netSt = e.detail; paintNet(); });
+addEventListener('cplus-outbox', e => { netSt = Object.assign({}, e.detail, { fresh: netSt.fresh }); paintNet(); });
 addEventListener('cplus-synced', async e => {
   const { done, failed } = e.detail;
   if (done && me) { try { const id = cur && cur.project.id, tab = ctab; await loadAll(); ctab = tab; if (id) cur = B.find(b => b.project.id === id) || cur; render(); } catch (_) {} S.toast(t('syncDone').replace('{n}', done)); }
@@ -2332,11 +2335,11 @@ async function qboExport() {
 }
 app.addEventListener('click', async e => { const n = e.target.closest && e.target.closest('[data-qbo]'); if (!n || n.disabled) return; n.disabled = true; try { await qboExport(); } catch (x) { fail(x); } finally { n.disabled = false; } });
 
-S.addText({netOff:'Sin señal',netWait:'{n} por subir',netUp:'Subiendo {n}...',syncDone:'Listo: se subieron {n} cosas que estaban guardadas en el celular.',syncFail:'{n} cosa(s) no se pudieron subir. Revisa que sigan bien y vuelve a intentarlo.',pendUp:'Por subir',photosQueued:'Sin señal: {n} foto(s) guardadas en el celular, se suben solas cuando vuelva la señal',
+S.addText({privT:'Privacidad',privUsage:'Compartir datos de uso para mejorar la app',privUsageS:'Solo qué botones y pantallas se usan, nunca nombres, teléfonos, montos ni mensajes. Puedes apagarlo cuando quieras.',netFresh:'Actualizando...',netOff:'Sin señal',netWait:'{n} por subir',netUp:'Subiendo {n}...',syncDone:'Listo: se subieron {n} cosas que estaban guardadas en el celular.',syncFail:'{n} cosa(s) no se pudieron subir. Revisa que sigan bien y vuelve a intentarlo.',pendUp:'Por subir',photosQueued:'Sin señal: {n} foto(s) guardadas en el celular, se suben solas cuando vuelva la señal',
 takeVideo:'Grabar video',playVideo:'Ver video',vidUp:'Subiendo video ({m} MB)...',vidOk:'Video guardado en el proyecto',vidQueued:'Sin señal: el video se sube solo cuando vuelva la señal',vidBig:'El video pesa {m} MB y el máximo es {x} MB. Graba un clip más corto (menos de 45 segundos) o en 720p.',
 qbo:'Exportar a QuickBooks',qboItem:'Servicios de construcción',qboPayment:'Pago recibido',qboDone:'Listo para QuickBooks: {e} gastos, {d} pagos y {i} facturas.',
 qboReadme:'C Plus · Exportación para QuickBooks Online · {p}\r\n\r\n1) gastos-quickbooks: {e} gastos. En QuickBooks: Transacciones > Banca > Subir transacciones > elige este archivo y la cuenta con la que se pagaron (tarjeta o banco). Columnas: Date, Description, Amount (los gastos van en negativo).\r\n2) pagos-recibidos-quickbooks: {d} pagos recibidos, mismo formato, en la cuenta de banco donde se depositaron.\r\n3) facturas-quickbooks: {i} facturas. En QuickBooks: Ajustes > Importar datos > Facturas. Marca "Agregar clientes nuevos" y "Agregar productos y servicios nuevos". QuickBooks no deja importar facturas si tiene el impuesto de ventas (sales tax) configurado.\r\n\r\nSi ya conectaste el banco o la tarjeta a QuickBooks, no subas los archivos 1 y 2: los movimientos ya están ahí y saldrían dobles. Úsalos para revisar.\r\n\r\n---\r\nC Plus · QuickBooks Online export · {p}\r\n1) Expenses: Transactions > Banking > Upload transactions, pick the account they were paid from.\r\n2) Payments received: same, into the deposit account.\r\n3) Invoices: Settings > Import data > Invoices (not possible if sales tax is set up).\r\nIf your bank or card is already connected to QuickBooks, do not upload files 1 and 2 or the transactions will be doubled.\r\n'
-}, {netOff:'No signal',netWait:'{n} waiting to upload',netUp:'Uploading {n}...',syncDone:'Done: {n} items saved on the phone were uploaded.',syncFail:'{n} item(s) could not be uploaded. Check them and try again.',pendUp:'Waiting to upload',photosQueued:'No signal: {n} photo(s) saved on the phone, they upload when the signal returns',
+}, {privT:'Privacy',privUsage:'Share usage data to improve the app',privUsageS:'Only which buttons and screens are used, never names, phone numbers, amounts or messages. You can turn it off anytime.',netFresh:'Updating...',netOff:'No signal',netWait:'{n} waiting to upload',netUp:'Uploading {n}...',syncDone:'Done: {n} items saved on the phone were uploaded.',syncFail:'{n} item(s) could not be uploaded. Check them and try again.',pendUp:'Waiting to upload',photosQueued:'No signal: {n} photo(s) saved on the phone, they upload when the signal returns',
 takeVideo:'Record video',playVideo:'Play video',vidUp:'Uploading video ({m} MB)...',vidOk:'Video saved to the project',vidQueued:'No signal: the video uploads by itself when the signal returns',vidBig:'The video is {m} MB and the limit is {x} MB. Record a shorter clip (under 45 seconds) or in 720p.',
 qbo:'Export to QuickBooks',qboItem:'Construction services',qboPayment:'Payment received',qboDone:'Ready for QuickBooks: {e} expenses, {d} payments and {i} invoices.',
 qboReadme:'C Plus · QuickBooks Online export · {p}\r\n\r\n1) gastos-quickbooks: {e} expenses. In QuickBooks: Transactions > Banking > Upload transactions > pick this file and the account they were paid from. Columns: Date, Description, Amount (expenses are negative).\r\n2) pagos-recibidos-quickbooks: {d} payments received, same format, into the deposit account.\r\n3) facturas-quickbooks: {i} invoices. In QuickBooks: Settings > Import data > Invoices. Check "Add new customers" and "Add new products and services". QuickBooks does not allow importing invoices when sales tax is set up.\r\n\r\nIf your bank or card is already connected to QuickBooks, do not upload files 1 and 2: those transactions are already there and would be doubled. Use them to review.\r\n'
@@ -2662,14 +2665,41 @@ app.addEventListener('click', e => {
   try {
     const s = await API.session();
     if (!s) { view = 'login'; return render(); }
+    // fast start: paint what this phone saved last time, then refresh from the server in the background
+    const snap = API.snapshot ? await API.snapshot(s.user.id).catch(() => null) : null;
+    if (snap) {
+      me = snap.me; settings = snap.settings; B = snap.all; team = snap.team; templates = snap.templates; leads = []; leadUrls = {};
+      if (!staff()) ctab = 'progress';
+      view = 'home'; netSt = Object.assign({}, netSt, { fresh: true });
+      if (isAdmin() && hview === 'projects') { hview = 'dash'; loadDash(); }
+      const h0 = location.hash.slice(1); if (h0 && B.some(b => b.project.id === h0)) openProject(h0); else render();
+      return freshInBackground();
+    }
     await loadAll(); view = 'home'; if (isAdmin() && hview === 'projects') { hview = 'dash'; loadDash(); }
     pushRefresh().then(() => { if (view === 'home') render(); });
     const h = location.hash.slice(1); if (h && B.some(b => b.project.id === h)) return openProject(h);
     render();
   } catch (x) { if (x.noaccess) view = 'noaccess'; else { err = x.message; view = 'login'; } render(); }
 })();
+async function freshInBackground() {
+  try {
+    const id = cur && cur.project.id, tab = ctab;
+    await loadAll(); ctab = tab; if (id) cur = B.find(b => b.project.id === id) || cur;
+    if (view === 'project' && !cur) view = 'home';
+    pushRefresh().then(() => { if (view === 'home') render(); });
+  } catch (x) {
+    if (x.noaccess) { view = 'noaccess'; netSt = Object.assign({}, netSt, { fresh: false }); return render(); }
+  }
+  netSt = Object.assign({}, netSt, { fresh: false });
+  // never repaint under someone who is typing: wait until they leave the field
+  const busy = () => document.activeElement && document.activeElement.closest('input, textarea, select, [contenteditable="true"], dialog[open]');
+  if (!busy()) return render();
+  paintNet();
+  document.addEventListener('focusout', function again() { setTimeout(() => { if (busy()) return; document.removeEventListener('focusout', again); render(); }, 50); });
+}
 document.addEventListener('visibilitychange', async () => {
   if (document.visibilityState !== 'visible' || view !== 'home') return;
+  API.forgetMe && API.forgetMe();   // check again on return: an admin may have changed my role or access
   try { await loadAll(); render(); } catch (_) {}
 });
 }
