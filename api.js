@@ -15,7 +15,7 @@
   const kvGet = k => tx('kv', 'readonly', s => s.get(k)).catch(() => null);
   const kvSet = (k, v) => tx('kv', 'readwrite', s => s.put(v, k)).catch(() => {});
   const isNet = e => !navigator.onLine || /Failed to fetch|NetworkError|Load failed|network|fetch failed|timed? ?out|ERR_INTERNET/i.test(String(e && (e.message || e)));
-  const local = {}; let qCount = 0, flushing = false, offline = false;
+  const local = {}; let qCount = 0, flushing = false, offline = false, meMemo = null;
   /* ---------- private photos and documents: signed links that expire (6 h), cached in memory ---------- */
   const SIGN = 'sb-sign:', TTL = 6 * 3600, signed = {}; let clientTok = null, lastClientSign = 0;
   const signedNow = (b, p) => { const x = signed[b + '/' + p]; return x && x.until > Date.now() ? x.url : null; };
@@ -108,7 +108,7 @@
     outbox: { count: () => qCount, flush, recount, isOffline: () => offline || !navigator.onLine },
     async session() { return ok(await sb.auth.getSession()).session; },
     onAuth(cb) { sb.auth.onAuthStateChange((_e, s) => cb(s)); },
-    async signIn(email, password) { return ok(await sb.auth.signInWithPassword({ email, password })); },
+    async signIn(email, password) { meMemo = null; return ok(await sb.auth.signInWithPassword({ email, password })); },
     async signInGoogle() {
       const to = new URL('admin.html', location.href).href;
       ok(await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: to, queryParams: { prompt: 'select_account' } } }));
@@ -121,7 +121,7 @@
     },
     async pushLang(endpoint, lang) { ok(await sb.from('push_subscriptions').update({ lang }).eq('endpoint', endpoint)); },
     async removePush(endpoint) { ok(await sb.from('push_subscriptions').delete().eq('endpoint', endpoint)); },
-    async signOut() { await sb.auth.signOut(); for (const k of ['all', 'me', 'team', 'settings', 'templates']) await kvSet(k, null); },
+    async signOut() { meMemo = null; await sb.auth.signOut(); for (const k of ['all', 'me', 'team', 'settings', 'templates']) await kvSet(k, null); },
 
     async getSettings() {
       return cached('settings', async () => {
@@ -142,6 +142,15 @@
       let data;
       try { data = await this.loadAllNet(); kvSet('all', data); offline = false; emit(); }
       catch (e) { if (!isNet(e)) throw e; data = await kvGet('all'); if (!data) throw e; offline = true; emit(); }
+      return this.withPending(data);
+    },
+    /* what this phone saved last time, to paint the home screen at once while fresh data loads (only for the same user) */
+    async snapshot(uid) {
+      const [me, all, settings, team, templates] = await Promise.all(['me', 'all', 'settings', 'team', 'templates'].map(kvGet));
+      if (!me || !all || me.user_id !== uid || !me.active) return null;
+      return { me, all: await this.withPending(all), settings: settings || {}, team: team || [], templates: templates || [] };
+    },
+    async withPending(data) {
       // what is still waiting in the phone shows up too
       const q = await qAll().catch(() => []);
       for (const it of q) {
@@ -223,7 +232,14 @@
     async receiptUrl(path) { if (local[path]) return local[path]; return ok(await sb.storage.from('receipts').createSignedUrl(path, 600)).signedUrl; },
 
     /* team and roles */
-    async me() { const s = ok(await sb.auth.getSession()).session; if (!s) return null; return cached('me', async () => ok(await sb.from('team').select('*').eq('user_id', s.user.id).maybeSingle())); },
+    forgetMe() { meMemo = null; },
+    // one lookup per user per page load: loadAll, getSettings and loadAllNet all ask who I am
+    async me() {
+      const s = ok(await sb.auth.getSession()).session; if (!s) return null;
+      if (meMemo && meMemo.uid === s.user.id) return meMemo.p;
+      const p = cached('me', async () => ok(await sb.from('team').select('*').eq('user_id', s.user.id).maybeSingle()));
+      meMemo = { uid: s.user.id, p }; p.catch(() => { meMemo = null; }); return p;
+    },
     async team() { return cached('team', async () => ok(await sb.from('team').select('*').order('created_at'))); },
     async setRole(uid, role) { return ok(await sb.from('team').update({ role }).eq('user_id', uid).select().single()); },
     async teamFn(action, body = {}) {
