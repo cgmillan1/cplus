@@ -20,7 +20,12 @@
     return DEFAULT_ROLE;
   };
 
+  // the person can turn usage data off (Settings > Privacy); it stays off on this device
+  const OFF_K = 'usage-off:' + APP;
+  const isOff = () => { try { return localStorage.getItem(OFF_K) === '1'; } catch (_) { return false; } };
+  const setOff = off => { try { off ? localStorage.setItem(OFF_K, '1') : localStorage.removeItem(OFF_K); } catch (_) {} if (off) queue = []; };
   function track(event, props) {
+    if (isOff()) return;
     const clean = {};
     Object.entries(props || {}).forEach(([k, v]) => { if (/^[a-z]{1,20}$/i.test(k) && typeof v === 'string' && SAFE.test(v)) clean[k] = v; });
     queue.push({ event: String(event).slice(0, 60), screen: PAGE, role: currentRole(), lang: lang(), session: SESSION, props: Object.assign({ app: APP }, clean) });
@@ -105,5 +110,5 @@
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount); else mount();
   }
 
-  window.Insights = { track, flush };
+  window.Insights = { track, flush, isOff, setOff };
 })();
