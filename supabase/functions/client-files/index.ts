@@ -36,11 +36,13 @@ Deno.serve(async (req) => {
   if (error) { console.error("client_project", error.message); return reply({ error: "server" }, 500); }
   if (!b) return reply({ error: "invalid" }, 404);
 
+  // only files inside this project's own folder: a path written into an update cannot reach another project
+  const mine = (p: unknown): p is string => typeof p === "string" && p.startsWith(String(b.project?.id) + "/");
   const photoPaths: string[] = [];
-  for (const p of b.photos || []) if (p && p.path) photoPaths.push(p.path);
-  for (const u of b.updates || []) for (const p of u.photos || []) if (typeof p === "string") photoPaths.push(p);
+  for (const p of b.photos || []) if (p && mine(p.path)) photoPaths.push(p.path);
+  for (const u of b.updates || []) for (const p of u.photos || []) if (mine(p)) photoPaths.push(p);
   const docPaths: string[] = [];
-  for (const d of b.documents || []) if (d && d.file) docPaths.push(d.file);
+  for (const d of b.documents || []) if (d && mine(d.file)) docPaths.push(d.file);
 
   const [photos, docs] = await Promise.all([sign("photos", photoPaths), sign("docs", docPaths)]);
   return reply({ photos, docs, ttl: TTL });

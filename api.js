@@ -125,6 +125,11 @@
 
     async getSettings() {
       return cached('settings', async () => {
+        const m = await this.me().catch(() => null);
+        if (m && m.role !== 'admin' && m.role !== 'manager') {   // el resto del equipo solo recibe el contacto de la empresa
+          const c = ok(await sb.rpc('company_contact'));
+          return (c && c[0]) || {};
+        }
         const rows = ok(await sb.from('settings').select('*').limit(1));
         if (rows[0]) return rows[0];
         return ok(await sb.from('settings').insert({}).select().single());
@@ -147,7 +152,10 @@
       return data;
     },
     async loadAllNet() {
-      const projects = ok(await sb.from('projects').select('*').order('created_at', { ascending: false }));
+      const m = await this.me().catch(() => null);
+      // los contratistas reciben sus proyectos sin el link del cliente ni el monto del contrato
+      const projects = m && m.role === 'contractor' ? ok(await sb.rpc('crew_projects'))
+        : ok(await sb.from('projects').select('*').order('created_at', { ascending: false }));
       const out = {};
       projects.forEach(p => { out[p.id] = { project: p }; CHILD.forEach(t => out[p.id][t] = []); });
       await Promise.all(CHILD.map(async t => {
