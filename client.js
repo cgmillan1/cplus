@@ -23,6 +23,8 @@ function page() {
   <main tabindex="-1"><div class="wrap">${secs[tab](c)}</div></main><footer><div>© ${esc(contact.company || 'C Plus LLC')}</div><button data-reload>${t('refresh')}</button></footer>`);
 }
 /* 8 sections grouped into 4 or 5 so the phone shows them without scrolling sideways */
+S.addText({ nxT: 'Lo siguiente', cnxCo: 'Tienes un cambio por aprobar', cnxCoB: 'Revisar y aprobar', cnxPay: 'Próximo pago: {s}', cnxPayS: 'Falta {a} de esta etapa.', cnxPayB: 'Ver pagos', cnxStep: 'Lo que sigue en tu obra', cnxStepB: 'Ver avances' },
+  { nxT: 'Up next', cnxCo: 'You have a change to approve', cnxCoB: 'Review and approve', cnxPay: 'Next payment: {s}', cnxPayS: '{a} still due on this stage.', cnxPayB: 'See payments', cnxStep: 'What comes next on your job', cnxStepB: 'See progress' });
 S.addText({ cg_overview: 'Resumen', cg_money: 'Dinero', cg_work: 'Obra', cg_docs: 'Documentos', cg_messages: 'Mensajes' }, { cg_overview: 'Overview', cg_money: 'Money', cg_work: 'Work', cg_docs: 'Documents', cg_messages: 'Messages' });
 const CGROUPS = [['cg_overview', ['overview']], ['cg_money', ['estimate', 'pays', 'changes']], ['cg_work', ['updates', 'steps', 'materials']], ['cg_docs', ['docs']], ['cg_messages', ['messages']]];
 const lastIn = {};
@@ -36,7 +38,11 @@ function groupNav(secs, pend) {
 function instCard() { return visits >= 2 && S.installCardOk && S.installCardOk('client') ? `<div class="card instc"><img src="icon-180.png" alt="" width="44" height="44"><div><b>${t('inT')}</b><small class="sub">${t('inSClient')}</small></div><button class="btn2" data-inshow>${t('inHow')}</button><button class="ico x" data-inhide aria-label="${S.L === 'en' ? 'Close' : 'Cerrar'}">✕</button></div>` : ''; }
 function overview(c) {
   const nx = b.steps.find(s => !s.done), u = b.updates[0], pend = b.change_orders.filter(x => x.status === 'pending');
-  return `${instCard()}${pend.length ? `<div class="card" style="border-color:var(--cu)"><h2>${t('co_pending')}</h2><p class="sub">${pend.map(x => esc(x.title) + ' · ' + money(x.amount)).join('<br>')}</p><button class="primary" data-tab="changes">${t('changes')}</button></div>` : ''}
+  const due = c.ms.find(m => (m.st === 'next' || m.st === 'partial') && m.left > 0.5);
+  const nxc = pend.length ? [t('cnxCo'), pend.map(x => esc(x.title) + ' · ' + money(x.amount)).join('<br>'), t('cnxCoB'), 'changes', 'warn']
+    : due ? [t('cnxPay').replace('{s}', esc(due.label || t('schedule'))), t('cnxPayS').replace('{a}', money(due.left)), t('cnxPayB'), 'pays', 'money']
+    : nx ? [t('cnxStep'), esc(nx.title) + (nx.due_date ? ' · ' + fdate(nx.due_date) : ''), t('cnxStepB'), 'updates', ''] : null;
+  return `${nxc ? `<div class="card nxcard nx-${nxc[4]}"><div class="nx-txt"><small>${t('nxT')}</small><b>${nxc[0]}</b><span>${nxc[1]}</span></div><button class="primary" data-tab="${nxc[3]}">${nxc[2]}</button></div>` : ''}${instCard()}
   ${b.project.details ? `<div class="card"><h2>${t('aboutProject')}</h2><p style="white-space:pre-wrap;margin:6px 0 0">${esc(b.project.details)}</p></div>` : ''}
   <div class="kpis"><div class="kpi"><small>${t('total')}</small><b>${money(c.tot)}</b></div><div class="kpi pos"><small>${t('paidSoFar')}</small><b>${money(c.paid)}</b></div><div class="kpi"><small>${t('remaining')}</small><b>${money(c.bal)}</b></div><div class="kpi"><small>${t('materials')}</small><b>${c.mb} / ${b.materials.length}</b></div></div>
   <div class="cols"><div class="card"><h2>${t('next')}</h2>${nx ? `<p class="sub">${esc(nx.title)}${nx.due_date ? ' · ' + fdate(nx.due_date) : ''}</p>` : `<p class="sub">${t('st_done')}</p>`}<div class="bar"><i style="width:${c.pct}%"></i></div><small class="sub">${c.sd} / ${b.steps.length} ${t('steps').toLowerCase()}</small></div>

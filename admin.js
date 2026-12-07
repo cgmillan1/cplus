@@ -46,6 +46,7 @@ const loginUrl = () => new URL('admin.html', location.href).href;
 const fld = (tb, r, f, type = 'text', cls = '') => `<input class="${cls}" type="${type}" data-t="${tb}" data-id="${r.id ?? ''}" data-f="${f}" value="${esc(r[f] ?? '')}"${type === 'number' ? ' step="any" inputmode="decimal" min="0"' : ''} aria-label="${esc(t('f_' + f))}">`;
 const sel = (tb, r, f, opts, cls = '') => `<select class="${cls}" data-t="${tb}" data-id="${r.id}" data-f="${f}" aria-label="${esc(t('f_' + f))}">${opts.map(([v, l]) => `<option value="${esc(v)}"${String(r[f]) === String(v) ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select>`;
 const chk = (tb, r, f, label) => `<input type="checkbox" class="chk" data-t="${tb}" data-id="${r.id}" data-f="${f}"${r[f] ? ' checked' : ''} aria-label="${esc(label)}">`;
+var wmode = '', tlAll = false, WORK_HIDE = ['photos', 'logs', 'cost'];
 const del = (tb, id) => `<button class="ico x" data-del="${tb}:${id}" aria-label="${t('delete')}" title="${t('delete')}">✕</button>`;
 const budOpts = () => [['', t('noCat')], ...cur.budget.map(b => [b.id, b.category || '·'])];
 const catName = id => cur.budget.find(b => b.id === id)?.category || t('noCat');
@@ -89,7 +90,7 @@ const topbar = () => S.header(`${staff() ? topTools() : ''}<span id="netst" clas
 function homeContractor() {
   const today = S.today(), lim = new Date(Date.now() + 14 * 864e5).toISOString().slice(0, 10);
   const up = B.flatMap(b => b.steps.filter(s => !s.done && s.due_date && s.due_date <= lim).map(s => ({ ...s, pt: b.project.title, late: s.due_date < today }))).sort((a, b) => a.due_date.localeCompare(b.due_date));
-  return topbar() + `<main><div class="wrap"><div class="secthead"><h1>${t('myProjects')}</h1></div>${clockBanner()}${quickCard()}${pushPrompt()}${crewHomeExtra()}
+  return topbar() + `<main><div class="wrap"><div class="secthead"><h1>${t('myProjects')}</h1></div>${clockBanner()}${todayCard()}${quickCard()}${pushPrompt()}${crewHomeExtra()}
   <div class="plist">${B.length ? B.map(b => { const c = S.calc(b), u = unseen(b) + msgUnread(b), nx = b.steps.slice().sort((x, y) => (x.sort || 0) - (y.sort || 0)).find(s => !s.done); return `<button class="pcard" data-open="${b.project.id}">${u ? `<span class="badge">${u}</span>` : ''}
     <span class="who2">${esc(b.project.client_name || '·')}</span><h3>${esc(b.project.title || t('project'))}</h3><span class="pill st-${stOf(b.project)}">${t('st_' + stOf(b.project))}</span>
     <div class="bar"><i style="width:${c.pct}%"></i></div><small class="sub">${c.pct}% ${t('done')}</small>
@@ -199,7 +200,6 @@ function home() {
 
 const fe = k => `<small class="ferr" id="err-${k}" role="alert"></small>`;
 function newForm() {
-  const svc = S.SERVICES.map(s => `<option value="${s}">${t('svc_' + s)}</option>`).join('');
   return `<form class="card npf" id="newpf" novalidate>
   <h2>${t('newProjectT')}</h2>
   <fieldset><legend><b>1</b>${t('npStep1')}</legend>
@@ -209,8 +209,9 @@ function newForm() {
     <label>${t('phone2')}<input id="np-phone2" type="tel" inputmode="tel" maxlength="40"></label>
   </fieldset>
   <fieldset><legend><b>2</b>${t('npStep2')}</legend>
-    <div class="grid2"><label>${t('service')}<select id="np-service">${svc}</select></label>
-    <label>${t('status')}<select id="np-status">${STATUSES.map(s => `<option value="${s}">${t('st_' + s)}</option>`).join('')}</select></label></div>
+    <p class="lbl">${t('npJob')}</p><div class="jobchips" role="radiogroup" aria-label="${t('npJob')}">${S.SERVICES.map((s, i) => `<label class="jchip"><input type="radio" name="np-svc" value="${s}"${i === 0 ? ' checked' : ''}><span>${t('svc_' + s)}</span></label>`).join('')}</div>
+    <label>${t('npPrice')}<input id="np-price" type="number" inputmode="decimal" min="0" step="any" placeholder="15000"><small class="hint" style="display:block;margin:4px 0 0">${t('npPriceH')}</small></label>
+    <div class="grid2"><label>${t('status')}<select id="np-status">${STATUSES.map(s => `<option value="${s}">${t('st_' + s)}</option>`).join('')}</select></label></div>
     <label>${t('projAddress')}<input id="np-address" maxlength="300" autocomplete="off" placeholder="1234 E Main St, Lehi, UT"></label>
     <label>${t('ptitle')}<input id="np-title" maxlength="200" placeholder="${t('ptitleEx')}"><small class="hint" style="display:block;margin:4px 0 0">${t('titleAuto')}</small></label>
   </fieldset>
@@ -274,9 +275,9 @@ function leadsView() {
 }
 function project() {
   const u = unseen(cur), p = cur.project;
-  const tabs = staff() ? Object.assign({ dash: cDash, cost: cCost }, isRecv(p) ? { review: cReview } : {}, { team: cTeam }, isAdmin() ? { history: cHistory } : {}, { project: cProj, estimate: cEst, money: cMoney, pays: cPays, invoices: cPays, changes: cChanges, photos: cPhotos, checks: cChecks, logs: cLogs, progress: cProgress, materials: cMats, docs: cDocs, messages: cMsgs })
-    : { progress: cProgress, photos: cPhotos, checks: cChecks, logs: cLogs, materials: cMats, hours: cHours, team: cTeam, messages: cMsgs, info: cInfo };
-  const TN = { pays: 'cobrosTab', invoices: 'cobrosTab', photos: 'photosTab', checks: 'checksTab', logs: 'logsTab', review: 'review', cost: 'costTab', team: 'teamTab', hours: 'hoursTab', history: 'history' };
+  const tabs = staff() ? Object.assign({ dash: cDash, cost: cCost }, isRecv(p) ? { review: cReview } : {}, { team: cTeam }, isAdmin() ? { history: cHistory } : {}, { project: cProj, estimate: cEst, money: cMoney, pays: cPays, invoices: cPays, changes: cChanges, photos: cPhotos, checks: cChecks, logs: cLogs, progress: cWork, materials: cMats, docs: cDocs, messages: cMsgs })
+    : { progress: cWork, photos: cPhotos, checks: cChecks, logs: cLogs, materials: cMats, hours: cHours, team: cTeam, messages: cMsgs, info: cInfo };
+  const TN = { progress: 'workTab', pays: 'cobrosTab', invoices: 'cobrosTab', photos: 'photosTab', checks: 'checksTab', logs: 'logsTab', review: 'review', cost: 'costTab', team: 'teamTab', hours: 'hoursTab', history: 'history' };
   if (!tabs[ctab]) ctab = Object.keys(tabs)[0];
   const GR = staff() ? [['g_sum', ['dash', 'cost', 'review', 'history']], ['g_money', ['estimate', 'money', 'pays', 'changes']], ['g_work', ['progress', 'photos', 'checks', 'logs', 'materials']], ['g_team', ['team']], ['g_client', ['project', 'docs', 'messages']]]
     : [['g_work', ['progress', 'photos', 'checks', 'logs', 'materials', 'hours']], ['g_team', ['team']], ['g_client', ['messages']], ['info', ['info']]];
@@ -285,7 +286,7 @@ function project() {
   const bdg = k => (k === 'review' && rvOf(p) === 'review' ? '<span class="badge">!</span>' : '') + (k === 'messages' && u ? `<span class="badge">${u}</span>` : '') + (k === 'team' && msgUnread(cur) ? `<span class="badge">${msgUnread(cur)}</span>` : '') + (k === 'cost' && staff() && jc(cur).st === 'over' ? '<span class="badge">!</span>' : '');
   const tl = k => k === 'project' && staff() ? t('clientTab') : t(TN[k] || k);
   const nav = `<nav class="cbar"><div class="wrap"><button data-home class="bk" aria-label="${t('back')}"><span aria-hidden="true">←</span><span class="bkt">${t('back').replace(/^←\s*/, '')}</span></button>${groups.map(([g, ks]) => `<button data-ctab="${ks[0]}" class="${curG[0] === g ? 'on' : ''}"${curG[0] === g ? ' aria-current="page"' : ''}>${t(g)}${ks.map(bdg).join('')}</button>`).join('')}</div></nav>
-  ${curG[1].length > 1 ? `<nav class="subbar" aria-label="${t(curG[0])}"><div class="wrap">${curG[1].map(k => `<button data-ctab="${k}" class="${ctab === k ? 'on' : ''}"${ctab === k ? ' aria-current="true"' : ''}>${tl(k)}${bdg(k)}</button>`).join('')}</div></nav>` : ''}`;
+  ${curG[1].filter(k => !WORK_HIDE.includes(k) || k === ctab).length > 1 ? `<nav class="subbar" aria-label="${t(curG[0])}"><div class="wrap">${curG[1].filter(k => !WORK_HIDE.includes(k) || k === ctab).map(k => `<button data-ctab="${k}" class="${ctab === k ? 'on' : ''}"${ctab === k ? ' aria-current="true"' : ''}>${tl(k)}${bdg(k)}</button>`).join('')}</div></nav>` : ''}`;
   if (!staff()) return topbar() + nav + `
   <main class="ed"><div class="wrap"><div class="phead"><h1 class="titleinp" style="border:0">${esc(p.title || t('project'))}</h1><span class="pill st-${stOf(p)}">${t('st_' + stOf(p))}</span></div>
   <div class="pclient"><b>${esc(p.client_name || '·')}</b>${p.client_phone ? `<a href="tel:+${S.intl(p.client_phone)}">${esc(p.client_phone)}</a>` : ''}${p.address ? `<span>${esc(p.address)}</span>` : ''}</div>
@@ -324,7 +325,7 @@ function cInfo() {
 function cDash() {
   const c = S.calc(cur);
   const banner = stOf(cur.project) === 'estimate_accepted' && !cur.documents.some(x => x.kind === 'contract' && x.status !== 'void') ? `<div class="card" style="border-color:var(--cu);display:flex;gap:12px;align-items:center;flex-wrap:wrap"><b style="flex:1 1 260px">${t('contractBanner')}</b><button class="primary" data-ctab="docs">${t('goDocs')}</button></div>` : '';
-  return banner + approvalsCard(cur) + `<section class="card sum"><div class="sts">${stat(t('receivable'), c.bal)}${stat(t('profit'), c.profit, c.profit < 0 ? 'neg' : 'pos')}</div><div class="lns">${line(t('contract'), c.tot)}${line(t('collected'), c.paid)}</div>
+  return nextCard() + approvalsCard(cur) + `<section class="card sum"><div class="sts">${stat(t('receivable'), c.bal)}${stat(t('profit'), c.profit, c.profit < 0 ? 'neg' : 'pos')}</div><div class="lns">${line(t('contract'), c.tot)}${line(t('collected'), c.paid)}</div>
   ${showShare() ? shareFold(shareOf(c), 'share-p') : ''}</section>` + budgetHealth(c) + `
   ${jcMini(jc(cur))}
   <div class="qacts"><button class="primary cam" data-scan="${cur.project.id}">${camIco}${t('scanReceipt')}</button><button class="btn2" data-ctab="team">${t('msgBtn')}</button><button class="btn2" data-ctab="money">+ ${t('qaExpense')}</button><button class="btn2" data-ctab="pays">+ ${t('qaPay')}</button></div>
@@ -368,7 +369,7 @@ function cMats() {
   const c = S.calc(cur);
   return `<div class="card"><h2>${t('materials')}</h2><p class="sub">${c.mb} / ${cur.materials.length} · ${t('matPriv')}</p>
   ${sorted('materials').map(m => `<div class="row r-mat2">${chk('materials', m, 'purchased', t('purchased') + ': ' + (m.name || ''))}${fld('materials', m, 'name', 'text', 'nm')}${fld('materials', m, 'qty', 'number', 'q')}${fld('materials', m, 'unit', 'text', 'u')}${fld('materials', m, 'purchased_on', 'date', 'dt')}${del('materials', m.id)}</div>`).join('')}
-  <button class="add" data-add="materials">${t('addMat')}</button><p class="hint">✓ = ${t('purchased')} · ${t('qty')} · ${t('unit')} · ${t('datePaid')}</p></div>`;
+  ${cur.materials.length ? '' : `<p class="sub">${t('matEmpty')}</p>`}<button class="add" data-add="materials">${t('addMat')}</button><p class="hint">✓ = ${t('purchased')} · ${t('qty')} · ${t('unit')} · ${t('datePaid')}</p></div>`;
 }
 function cEst() {
   const c = S.calc(cur), p = cur.project;
@@ -568,10 +569,12 @@ app.addEventListener('submit', async e => {
         errs.forEach(([k, m]) => { const n = $('#np-' + k); n.setAttribute('aria-invalid', 'true'); const e = $('#err-' + k); if (e) e.textContent = t(m); else S.toast(t(m)); });
         return $('#np-' + errs[0][0]).focus();
       }
-      const svc = $('#np-service').value;
+      const svc = (document.querySelector('[name=np-svc]:checked') || {}).value || 'other', price = +$('#np-price').value || 0;
       const title = v('title') || `${t('svc_' + svc)} · ${v('name').split(/\s+/).slice(0, 2).join(' ')}`;
-      const p = await API.insert('projects', { title, client_name: v('name'), client_phone: S.fmtPhone(v('phone')), client_phone2: v('phone2') ? S.fmtPhone(v('phone2')) : '', client_email: v('email').toLowerCase(), address: v('address'), service: svc, details: v('details'), status: $('#np-status').value });
-      creating = false; B.unshift(blank(p)); ctab = 'project'; return openProject(p.id);
+      const p = await API.insert('projects', { title, client_name: v('name'), client_phone: S.fmtPhone(v('phone')), client_phone2: v('phone2') ? S.fmtPhone(v('phone2')) : '', client_email: v('email').toLowerCase(), address: v('address'), service: svc, details: v('details'), status: $('#np-status').value, ...(price > 0 ? { contract_amount: price } : {}) });
+      creating = false; const nb = blank(p); B.unshift(nb);
+      if (price > 0) { try { const a1 = Math.round(price * 0.3), a2 = Math.round(price * 0.4); for (const [i, [l, am]] of [[t('msQ1'), a1], [t('msQ2'), a2], [t('msQ3'), Math.round((price - a1 - a2) * 100) / 100]].entries()) nb.milestones.push(await API.insert('milestones', { project_id: p.id, label: l, amount: am, sort: i })); await stQuick(nb); } catch (x) { console.warn('quick start', x); } }
+      ctab = price > 0 ? 'dash' : 'project'; return openProject(p.id);
     }
     if (id === 'buyf') {
       const desc = $('#xe-desc').value.trim(), amount = +$('#xe-amt').value || 0, mat = $('#xe-mat').value, f = $('#xe-file').files[0];
@@ -1139,7 +1142,6 @@ const camIco = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h
 const matchQ = b => { if (!q) return true; const p = b.project, s = [p.title, p.client_name, p.address, p.source_company, p.source_ref].join(' ').toLowerCase(); return q.toLowerCase().split(/\s+/).every(w => s.includes(w)); };
 
 function recvForm() {
-  const svc = S.SERVICES.map(s => `<option value="${s}">${t('svc_' + s)}</option>`).join('');
   return `<form class="card npf" id="recvf" novalidate><h2>${t('recvT')}</h2><p class="sub">${t('recvS')}</p>
   <fieldset><legend><b>1</b>${t('srcCompany')}</legend><div class="grid2">
     <label>${t('srcCompany')} <i>*</i><input id="rv-company" maxlength="120" autocomplete="organization"></label>
@@ -3008,7 +3010,7 @@ function cPays() {
     ${c.paid ? `<div class="ps-split"><span class="sw-mat"></span>${t('mat2')} <b>${m0(matIn)}</b><span class="sw-lab"></span>${t('lab2')} <b>${m0(labIn)}</b>${noSplit > 0.5 ? `<span class="sw-no"></span>${t('noSplit')} <b>${m0(noSplit)}</b>` : ''}</div>` : ''}</section>
   <div class="card"><div class="cardhead"><h2>${t('schedule')}</h2><button class="btn2 sm" data-msedit aria-pressed="${msEdit}">${msEdit ? t('doneEdit') : t('msEditBtn')}</button></div>
     ${msEdit ? `<p class="sub">${t('msHint')} ${t('scheduleTotal')}: <b>${money(c.msTotal)}</b> · ${t('contract')}: <b>${money(c.tot)}</b></p>${c.ms.map(m => `<div class="row r-ms">${fld('milestones', m, 'label', 'text', 'lb2')}${fld('milestones', m, 'amount', 'number', 'am')}<span></span>${del('milestones', m.id)}</div>`).join('')}<button class="add" data-add="milestones">${t('addMs')}</button>`
-      : c.ms.length ? `<div class="mslist">${c.ms.map(card).join('')}</div>` : `<p class="sub">${t('noMs')}</p><button class="add" data-msedit>${t('addMs')}</button>`}
+      : c.ms.length ? `<div class="mslist">${c.ms.map(card).join('')}</div>` : `<p class="sub">${t('noMs')}</p><button class="primary" data-msquick>${t('msQuick')}</button> <button class="add" data-msedit>${t('addMs')}</button>`}
     ${!msEdit ? `<button class="btn2 wide" data-paysheet="">${t('logOtherPay')}</button>` : ''}</div>
   ${cInvoices(true)}
   <div class="card"><h2>${t('history')}</h2>${pays.slice().reverse().map(x => `<div class="payrow2"><div class="pr-main"><b>${m0(x.amount)}</b><small>${fdate(x.paid_on)}${x.method ? ' · ' + esc(payM(x.method)) : ''}${x.milestone_id ? ' · ' + esc((c.ms.find(m => m.id === x.milestone_id) || {}).label || '') : ''}</small>${(+x.material_amount || +x.labor_amount) ? `<small class="pr-split"><span class="sw-mat"></span>${m0(x.material_amount)} <span class="sw-lab"></span>${m0(x.labor_amount)}</small>` : ''}${x.note ? `<small>${esc(x.note)}</small>` : ''}</div>
@@ -3181,6 +3183,117 @@ document.addEventListener('visibilitychange', async () => {
   API.forgetMe && API.forgetMe();   // check again on return: an admin may have changed my role or access
   try { await loadAll(); render(); } catch (_) {}
 });
+
+/* ---------- v15: what's next, one timeline for the work, quick starts, today card ---------- */
+S.addText({
+  nxT: 'Lo siguiente', nxApx: '{n} gasto(s) esperan tu aprobación', nxApxS: 'Revísalos para que el equipo siga comprando.', nxApxB: 'Revisar gastos',
+  nxContract: 'Falta el contrato firmado', nxContractS: 'El cliente aceptó el estimado. Prepara y envía el contrato.', nxContractB: 'Ir a documentos',
+  nxMsg: 'El cliente te escribió', nxMsgS: '{n} mensaje(s) sin leer.', nxMsgB: 'Responder',
+  nxNoMs: 'Define cómo te van a pagar', nxNoMsS: 'Con 3 etapas de cobro sabes siempre qué cobrar y cuándo.', nxNoMsB: 'Crear 3 etapas',
+  nxCollect: 'Cobrar: {s}', nxCollectS: 'Falta {a} de esta etapa.', nxCollectB: 'Anotar pago',
+  nxCo: 'Cambio sin enviar al cliente', nxCoS: '{n} cambio(s) en borrador.', nxCoB: 'Ver cambios',
+  nxClose: 'Listo para cerrar', nxCloseS: 'Todos los pasos están hechos y está cobrado.', nxCloseB: 'Marcar terminado',
+  nxOk: 'Todo al día', nxOkS: 'Nada pendiente en este proyecto. Anota gastos con una foto del recibo.',
+  wmUpd: 'Nota al cliente', wmLog: 'Bitácora', wmPhoto: 'Fotos', tlT: 'Lo que ha pasado', tlMore: 'Ver todo', tlNone: 'Todavía no hay nada. Empieza con la bitácora de hoy o unas fotos.',
+  tlUpd: 'Nota al cliente', tlLog: 'Bitácora', tlPh: 'Fotos', tlAllPh: 'Todas las fotos', workTab: 'Avances',
+  msQuick: 'Crear 3 etapas (30 / 40 / 30)', msQ1: 'Anticipo', msQ2: 'Avance de obra', msQ3: 'Entrega final', msNeedTot: 'Primero pon el precio del proyecto (estimado o monto del contrato).',
+  stQuick: 'Usar pasos típicos', stTpl: 'Medidas y diseño|Compra de materiales|Preparación del área|Instalación|Acabados|Limpieza y entrega al cliente',
+  stEmpty: 'Sin pasos todavía. Los pasos le muestran al cliente cómo va su obra.', matEmpty: 'Sin materiales todavía. Agrega lo que hay que comprar y márcalo al comprarlo.',
+  npJob: '¿Qué trabajo es?', npPrice: 'Precio aproximado (opcional)', npPriceH: 'Con el precio creamos 3 etapas de cobro y los pasos típicos. Puedes cambiarlos después.',
+  tdT: 'Hoy', tdOpen: 'Abrir proyecto', tdLog: 'Bitácora', tdPh: 'Fotos', tdMap: 'Cómo llegar', tdNext: 'Siguiente paso'
+}, {
+  nxT: 'Up next', nxApx: '{n} expense(s) waiting for your approval', nxApxS: 'Review them so the crew can keep buying.', nxApxB: 'Review expenses',
+  nxContract: 'Signed contract missing', nxContractS: 'The client accepted the estimate. Prepare and send the contract.', nxContractB: 'Go to documents',
+  nxMsg: 'The client wrote to you', nxMsgS: '{n} unread message(s).', nxMsgB: 'Reply',
+  nxNoMs: 'Set how you will get paid', nxNoMsS: 'With 3 payment stages you always know what to collect and when.', nxNoMsB: 'Create 3 stages',
+  nxCollect: 'Collect: {s}', nxCollectS: '{a} still due on this stage.', nxCollectB: 'Log payment',
+  nxCo: 'Change not sent to the client', nxCoS: '{n} change(s) in draft.', nxCoB: 'See changes',
+  nxClose: 'Ready to close', nxCloseS: 'All steps are done and it is paid.', nxCloseB: 'Mark finished',
+  nxOk: 'All caught up', nxOkS: 'Nothing pending on this project. Log expenses with a photo of the receipt.',
+  wmUpd: 'Note to client', wmLog: 'Daily log', wmPhoto: 'Photos', tlT: 'What has happened', tlMore: 'See all', tlNone: 'Nothing yet. Start with today\'s log or a few photos.',
+  tlUpd: 'Note to client', tlLog: 'Daily log', tlPh: 'Photos', tlAllPh: 'All photos', workTab: 'Progress',
+  msQuick: 'Create 3 stages (30 / 40 / 30)', msQ1: 'Deposit', msQ2: 'Progress payment', msQ3: 'Final payment', msNeedTot: 'First set the project price (estimate or contract amount).',
+  stQuick: 'Use typical steps', stTpl: 'Measure and design|Buy materials|Prepare the area|Installation|Finishes|Clean up and hand over',
+  stEmpty: 'No steps yet. Steps show the client how the job is going.', matEmpty: 'No materials yet. Add what needs buying and check it off when bought.',
+  npJob: 'What job is it?', npPrice: 'Approximate price (optional)', npPriceH: 'With a price we create 3 payment stages and the typical steps. You can change them later.',
+  tdT: 'Today', tdOpen: 'Open project', tdLog: 'Daily log', tdPh: 'Photos', tdMap: 'Directions', tdNext: 'Next step'
+});
+function nextAct() {
+  const p = cur.project, c = S.calc(cur), A = (k, sub, btn, attr, tone) => ({ title: t(k), sub, btn: t(btn), attr, tone: tone || '' });
+  /* expenses to approve already have their own card right under this one */
+  if (stOf(p) === 'estimate_accepted' && !cur.documents.some(x => x.kind === 'contract' && x.status !== 'void')) return A('nxContract', t('nxContractS'), 'nxContractB', 'data-ctab="docs"', 'warn');
+  const u = unseen(cur); if (u) return A('nxMsg', t('nxMsgS').replace('{n}', u), 'nxMsgB', 'data-ctab="messages"');
+  if (!c.ms.length && c.tot > 0) return A('nxNoMs', t('nxNoMsS'), 'nxNoMsB', 'data-msquick');
+  const nx = c.ms.find(m => m.st === 'next' || m.st === 'partial');
+  if (nx && nx.left > 0.5) return { ...A('nxCollect', t('nxCollectS').replace('{a}', money(nx.left)), 'nxCollectB', `data-paysheet="${nx.id}"`, 'money'), title: t('nxCollect').replace('{s}', esc(nx.label || t('schedule'))) };
+  const dr = cur.change_orders.filter(x => x.status === 'draft').length; if (dr) return A('nxCo', t('nxCoS').replace('{n}', dr), 'nxCoB', 'data-ctab="changes"');
+  if (cur.steps.length && c.sd === cur.steps.length && c.tot > 0 && c.bal < 0.5 && stOf(p) !== 'done') return A('nxClose', t('nxCloseS'), 'nxCloseB', 'data-ctab="project"', 'ok');
+  return null;
+}
+function nextCard() {
+  const a = nextAct();
+  if (!a) return `<div class="card nxcard nx-ok"><div class="nx-txt"><small>${t('nxT')}</small><b>${t('nxOk')}</b><span>${t('nxOkS')}</span></div><button class="btn2 cam" data-scan="${cur.project.id}">${camIco}${t('scanReceipt')}</button></div>`;
+  return `<div class="card nxcard nx-${a.tone}"><div class="nx-txt"><small>${t('nxT')}</small><b>${a.title}</b><span>${a.sub}</span></div><button class="primary" ${a.attr}>${a.btn}</button></div>`;
+}
+/* the forms, shared by their own tabs and the one Avances timeline */
+function updForm() {
+  return `<div class="card wform"><label>${t('newUpd')}<textarea id="nu" rows="3"></textarea></label>
+  <div class="acts" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><label class="btn2 drop" style="margin:0;color:var(--ink)">${camIco}${t('addPhotos')}<input id="nuf" type="file" accept="image/*" multiple></label><span id="nuc" class="sub" style="margin:0">${pending.length ? pending.length + ' ' + t('photosSel') : ''}</span><button class="primary" data-post>${t('postUpd')}</button></div></div>`;
+}
+const cutTo = (s, a, b) => { const i = s.indexOf(a), j = s.indexOf(b, i); return i < 0 || j < 0 ? '' : s.slice(i, j + b.length); };
+function cWork() {
+  const m = wmode || (staff() ? 'upd' : 'log');
+  const seg = `<div class="wseg" role="tablist">${[['upd', 'wmUpd'], ['log', 'wmLog'], ['photo', 'wmPhoto']].map(([k, l]) => `<button role="tab" data-wmode="${k}" aria-selected="${m === k}" class="${m === k ? 'on' : ''}">${t(l)}</button>`).join('')}</div>`;
+  const form = m === 'upd' ? updForm() : m === 'log' ? cutTo(cLogs(), '<form class="card" id="logf">', '</form>') : cutTo(cPhotos(), '<div class="card">', '</form></div>');
+  const it = [];
+  cur.updates.forEach(u => it.push({ d: u.created_at, k: 'upd', h: `<p>${esc(u.body)}</p>${S.photos(u.photos)}`, del: staff() ? del('updates', u.id) : '' }));
+  cur.daily_logs.forEach(l => it.push({ d: (l.log_date || '') + 'T' + String(l.created_at || '').slice(11), k: 'log', by: l.by_name, h: `${[l.weather, l.crew, l.hours ? l.hours + ' h' : ''].filter(Boolean).length ? `<small class="sub">${[l.weather, l.crew, l.hours ? l.hours + ' h' : ''].filter(Boolean).map(esc).join(' · ')}</small>` : ''}${l.work_done ? `<p>${esc(l.work_done)}</p>` : ''}${l.issues ? `<p class="iss"><b>${t('issues')}:</b> ${esc(l.issues)}</p>` : ''}${l.next_steps ? `<p><b>${t('nextSteps')}:</b> ${esc(l.next_steps)}</p>` : ''}${S.photos(l.photos)}`, del: staff() || l.by_name === myName() ? del('daily_logs', l.id) : '' }));
+  const pd = {}; cur.photos.forEach(x => { const d = toLocal(x.taken_at || x.created_at); (pd[d] = pd[d] || []).push(x); });
+  Object.entries(pd).forEach(([d, xs]) => it.push({ d: d + 'T23:59', k: 'ph', h: `<div class="tlph">${xs.slice(0, 8).map(x => `<button class="pcell" data-pv="${esc(x.id)}"><img src="${esc(API.photoUrl(x.path))}" alt="${esc(x.caption || '')}" loading="lazy"></button>`).join('')}${xs.length > 8 ? `<button class="btn2 sm" data-ctab="photos">+${xs.length - 8}</button>` : ''}</div>` }));
+  it.sort((a, b) => String(b.d).localeCompare(String(a.d)));
+  const shown = tlAll ? it : it.slice(0, 12);
+  const KL = { upd: 'tlUpd', log: 'tlLog', ph: 'tlPh' };
+  const tl = `<div class="card"><div class="cardhead"><h2>${t('tlT')}</h2><button class="btn2 sm" data-ctab="photos">${t('tlAllPh')}</button></div>
+  ${shown.length ? `<ol class="tl">${shown.map(x => `<li class="tl-${x.k}"><div class="tl-h"><span class="tl-k">${t(KL[x.k])}</span><time>${fdate(String(x.d).slice(0, 10))}</time>${x.by ? `<small class="sub">${esc(x.by)}</small>` : ''}${x.del || ''}</div>${x.h}</li>`).join('')}</ol>` : `<p class="sub">${t('tlNone')}</p>`}
+  ${!tlAll && it.length > 12 ? `<button class="btn2 wide" data-tlall>${t('tlMore')} (${it.length})</button>` : ''}</div>`;
+  const c = S.calc(cur);
+  const steps = `<div class="card"><h2>${t('steps')}</h2><p class="sub">${c.sd} / ${cur.steps.length} · ${c.pct}%</p><div class="bar"><i style="width:${c.pct}%"></i></div>
+  ${cur.steps.length ? sorted('steps').map(s => `<div class="row r-step">${chk('steps', s, 'done', t('f_done') + ': ' + (s.title || ''))}${fld('steps', s, 'title', 'text', 'tt')}${fld('steps', s, 'due_date', 'date', 'd')}${del('steps', s.id)}</div>`).join('') : `<p class="sub">${t('stEmpty')}</p><button class="primary" data-stquick>${t('stQuick')}</button>`}
+  <button class="add" data-add="steps">${t('addStep')}</button></div>`;
+  return seg + form + tl + steps;
+}
+async function msQuick() {
+  const c = S.calc(cur); if (!(c.tot > 0)) return S.toast(t('msNeedTot'));
+  const a1 = Math.round(c.tot * 0.3), a2 = Math.round(c.tot * 0.4), a3 = Math.round((c.tot - a1 - a2) * 100) / 100;
+  try { for (const [i, [l, a]] of [[t('msQ1'), a1], [t('msQ2'), a2], [t('msQ3'), a3]].entries()) cur.milestones.push(await API.insert('milestones', { project_id: cur.project.id, label: l, amount: a, sort: i })); render(); }
+  catch (x) { fail(x); }
+}
+async function stQuick(b) {
+  b = b || cur; const ts = t('stTpl').split('|');
+  try { for (const [i, title] of ts.entries()) b.steps.push(await API.insert('steps', { project_id: b.project.id, title, sort: b.steps.length + i })); if (b === cur) render(); }
+  catch (x) { fail(x); }
+}
+/* contractor: the one job for today, with big buttons */
+function todayCard() {
+  if (!B.length) return '';
+  const o = OPEN(), today = S.today();
+  const score = b => (o && o.b === b ? 100 : 0) + (b.steps.some(s => !s.done && s.due_date && s.due_date <= today) ? 10 : 0) + (stOf(b.project) === 'in_progress' ? 5 : 0);
+  const b = B.slice().sort((x, y) => score(y) - score(x))[0], p = b.project, nx = b.steps.slice().sort((x, y) => (x.sort || 0) - (y.sort || 0)).find(s => !s.done);
+  return `<section class="card today"><small class="td-k">${t('tdT')}</small><h2>${esc(p.title || t('project'))}</h2><p class="sub">${esc(p.client_name || '')}${p.address ? ' · ' + esc(p.address) : ''}</p>
+  ${nx ? `<p class="td-next"><b>${t('tdNext')}:</b> ${esc(nx.title)}</p>` : ''}
+  <div class="td-btns"><button class="primary" data-open="${p.id}" data-ctabgo="progress" data-wm="log">${t('tdLog')}</button><button class="primary" data-open="${p.id}" data-ctabgo="progress" data-wm="photo">${camIco}${t('tdPh')}</button>
+  ${p.address ? `<a class="btn2" href="https://maps.google.com/?q=${encodeURIComponent(p.address)}" target="_blank" rel="noopener">${t('tdMap')}</a>` : ''}<button class="btn2" data-open="${p.id}" data-ctabgo="progress">${t('tdOpen')}</button></div></section>`;
+}
+document.addEventListener('click', e => {
+  const x = e.target.closest('[data-wmode],[data-tlall],[data-msquick],[data-stquick],[data-wm]'); if (!x) return;
+  if (x.dataset.wm) { wmode = x.dataset.wm; return; } /* let data-open run */
+  e.stopPropagation(); e.preventDefault();
+  if (x.dataset.wmode) { wmode = x.dataset.wmode; render(); return; }
+  if ('tlall' in x.dataset) { tlAll = true; render(); return; }
+  if ('msquick' in x.dataset) { x.disabled = true; msQuick(); return; }
+  if ('stquick' in x.dataset) { x.disabled = true; stQuick(); return; }
+}, true);
+
 }
 
 /* copy button: the label morphs into a check and "Copied", the button grows to fit, then goes back */
