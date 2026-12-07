@@ -63,13 +63,13 @@ const fail = e => { console.error(e); S.toast(/fetch|network/i.test(e.message ||
 function setup() { return `<div class="lock"><div class="box">${S.MARK('l')}<h1>${t('setupT')}</h1><p>${t('setupS')}</p></div></div>`; }
 function loginEmail() {
   return `<div class="lock"><form class="box" id="loginf">${S.MARK('l')}<h1>${t('loginT')}</h1><p>${t('loginS')}</p>
+  ${PIN_ON ? `<button type="button" class="pinbig" data-loginmode="pin"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="1.6"/><circle cx="12" cy="6" r="1.6"/><circle cx="18" cy="6" r="1.6"/><circle cx="6" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18" cy="12" r="1.6"/><circle cx="6" cy="18" r="1.6"/><circle cx="12" cy="18" r="1.6"/><circle cx="18" cy="18" r="1.6"/></svg><span><b>${t('usePin')}</b><small>${t('pinBigS')}</small></span></button><div class="orline"><span>${t('orOther')}</span></div>` : ''}
   <button type="button" class="gbtn" data-google><svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.7 13.3l7.9 6.1C12.5 13.6 17.8 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.2 5.3-4.6 6.9l7.4 5.7c4.3-4 6.9-9.9 6.9-17.1z"/><path fill="#FBBC05" d="M10.6 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.1C1 16.6 0 20.2 0 24s1 7.4 2.7 10.7l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.4-5.7c-2.1 1.4-4.8 2.3-8.5 2.3-6.2 0-11.5-4.1-13.4-9.8l-7.9 6.1C6.6 42.6 14.6 48 24 48z"/></svg><span>${t('gLogin')}</span></button>
   <div class="orline"><span>${t('orEmail')}</span></div>
   <input id="em" type="email" value="${esc(lastEmail)}" autocomplete="username" placeholder="${t('email')}" aria-label="${t('email')}" style="letter-spacing:0;font-size:17px;text-align:start">
   <input id="pw" type="password" autocomplete="current-password" placeholder="${t('password')}" aria-label="${t('password')}" style="letter-spacing:0;font-size:17px;text-align:start">
   <div class="err" role="alert">${esc(err)}</div><button class="primary" type="submit"${busy ? ' disabled' : ''}>${busy ? t('loading') : t('login')}</button>
   ${new URLSearchParams(location.search).has('first') ? `<p style="margin-top:14px"><button type="button" class="btn2" data-first>${t('firstLink')}</button></p>` : ''}
-  ${PIN_ON ? `<button type="button" class="back" data-loginmode="pin">${t('usePin')}</button>` : ''}
   <p class="legal" style="margin-top:14px;font-size:13px;opacity:.75"><a href="${S.L === 'en' ? 'privacy.html' : 'privacidad.html'}" target="_blank" rel="noopener">${t('privacyLink')}</a> · <a href="${S.L === 'en' ? 'terms.html' : 'terminos.html'}" target="_blank" rel="noopener">${t('termsLink')}</a></p>
   <div style="margin-top:16px">${S.langSeg()}</div></form></div>`;
 }
@@ -2676,7 +2676,7 @@ S.addText({
   qa_hours: 'Anotar mis horas', qa_log: 'Reporte del día', qa_msgs: 'Mandar un mensaje',
   qaWhich: '¿De qué proyecto?', qaListen: 'Te escucho…', qaSay: 'Por ejemplo: "anotar un gasto en Lehi" o "ver los materiales de Johnson"', qaType: 'O escríbelo aquí', qaGo: 'Ir', qaNo: 'No te entendí. ¿Es alguno de estos?',
   qaNoMic: 'Este teléfono no deja usar el micrófono aquí. Escríbelo o toca el micrófono del teclado.', qaMicOff: 'Permite el micrófono para C Plus en los ajustes del teléfono, o escríbelo aquí.', qaNoProj: 'Todavía no hay proyectos.',
-  bnHome: 'Inicio', bnTalk: 'Hablar', bnMore: 'Más', bnMoreT: 'Más opciones'
+  pinBigS: 'Rápido, con 6 números', orOther: 'o entra con tu cuenta', bnHome: 'Inicio', bnTalk: 'Hablar', bnMore: 'Más', bnMoreT: 'Más opciones'
 }, {
   pinT: 'Sign in to C Plus', pinS: 'Enter your 6-digit PIN', pinWrong: 'That PIN is not right. Try again.', pinLocked: 'Too many tries. Wait 15 minutes or sign in with your email.', pinErr: 'Could not sign in. Check your internet and try again.',
   pinBusy: 'Signing in…', useEmail: 'Sign in with email or Google', usePin: 'Sign in with PIN', pinDel: 'Delete', pinKeys: 'PIN keypad', pinOf: '{n} of 6 digits',
@@ -2689,7 +2689,7 @@ S.addText({
   qa_hours: 'Log my hours', qa_log: 'Daily report', qa_msgs: 'Send a message',
   qaWhich: 'Which project?', qaListen: 'Listening…', qaSay: 'For example: "log an expense on Lehi" or "see the Johnson materials"', qaType: 'Or type it here', qaGo: 'Go', qaNo: 'I did not get that. Is it one of these?',
   qaNoMic: 'This phone does not allow the microphone here. Type it or tap the keyboard microphone.', qaMicOff: 'Allow the microphone for C Plus in the phone settings, or type it here.', qaNoProj: 'There are no projects yet.',
-  bnHome: 'Home', bnTalk: 'Talk', bnMore: 'More', bnMoreT: 'More options'
+  pinBigS: 'Fast, with 6 digits', orOther: 'or sign in with your account', bnHome: 'Home', bnTalk: 'Talk', bnMore: 'More', bnMoreT: 'More options'
 });
 
 const QI = {
