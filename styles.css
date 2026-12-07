@@ -1016,3 +1016,10 @@ button.copied .ck path{stroke-dasharray:24;stroke-dashoffset:24;animation:ckdraw
 .qmore svg{width:24px;height:24px;flex:none;fill:none;stroke:var(--cu2);stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 .qmore .badge{margin-inline-start:auto;font-style:normal}
 .lock .legal a{color:#a4a29d}
+.lock .legal a{display:inline-flex;align-items:center;min-height:44px;padding:0 8px}
+.cbar .bk{min-width:44px;justify-content:center}
+select[data-setrole]{min-height:44px;padding:6px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:16px}
+.ctabs .wrap{justify-content:space-between}
+@media(max-width:520px){.ctabs button{flex:1 1 auto;padding:14px 6px;font-size:15px}}
+.contact a{display:inline-flex;align-items:center;min-height:44px}
+.subbar button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}

@@ -15,8 +15,19 @@ function page() {
   return shell(`<section class="hero"><div class="wrap"><div><div class="who">${esc(p.client_name)}</div><h1>${esc(p.title)}</h1>
   <div class="meta"><span>${esc(p.address)}</span>${p.start_date ? `<span>${t('start')}: ${fdate(p.start_date)}</span>` : ''}${p.end_date ? `<span>${t('end')}: ${fdate(p.end_date)}</span>` : ''}</div><span class="chip">${t('st_' + p.status)}</span></div>
   <div class="ring" role="img" aria-label="${c.pct}% ${t('done')}"><svg viewBox="0 0 190 190"><defs><linearGradient id="rg"><stop offset="0" stop-color="#b86e14"/><stop offset="1" stop-color="#f5b259"/></linearGradient></defs><circle cx="95" cy="95" r="80" fill="none" stroke="#2a2a2e" stroke-width="14"/><circle cx="95" cy="95" r="80" fill="none" stroke="url(#rg)" stroke-width="14" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - c.pct / 100)}"/></svg><div><b>${c.pct}%</b><small>${t('done')}</small></div></div></div></section>
-  <nav class="tabs"><div class="wrap">${Object.keys(secs).map(k => `<button data-tab="${k}" class="${tab === k ? 'on' : ''}">${t(k)}${k === 'changes' && pend ? `<span class="badge">${pend}</span>` : ''}</button>`).join('')}</div></nav>
+  ${groupNav(secs, pend)}
   <main tabindex="-1"><div class="wrap">${secs[tab](c)}</div></main><footer><div>© ${esc(contact.company || 'C Plus LLC')}</div><button data-reload>${t('refresh')}</button></footer>`);
+}
+/* 8 sections grouped into 4 or 5 so the phone shows them without scrolling sideways */
+S.addText({ cg_overview: 'Resumen', cg_money: 'Dinero', cg_work: 'Obra', cg_docs: 'Documentos', cg_messages: 'Mensajes' }, { cg_overview: 'Overview', cg_money: 'Money', cg_work: 'Work', cg_docs: 'Documents', cg_messages: 'Messages' });
+const CGROUPS = [['cg_overview', ['overview']], ['cg_money', ['estimate', 'pays', 'changes']], ['cg_work', ['updates', 'steps', 'materials']], ['cg_docs', ['docs']], ['cg_messages', ['messages']]];
+const lastIn = {};
+function groupNav(secs, pend) {
+  const gs = CGROUPS.map(([g, ks]) => [g, ks.filter(k => secs[k])]).filter(([, ks]) => ks.length);
+  const cg = gs.find(([, ks]) => ks.includes(tab)) || gs[0]; lastIn[cg[0]] = tab;
+  const bd = k => k === 'changes' && pend ? `<span class="badge">${pend}</span>` : '';
+  return `<nav class="tabs ctabs"><div class="wrap">${gs.map(([g, ks]) => `<button data-tab="${lastIn[g] && ks.includes(lastIn[g]) ? lastIn[g] : ks[0]}" class="${cg[0] === g ? 'on' : ''}"${cg[0] === g ? ' aria-current="page"' : ''}>${t(g)}${ks.map(bd).join('')}</button>`).join('')}</div></nav>
+  ${cg[1].length > 1 ? `<nav class="subbar" aria-label="${t(cg[0])}"><div class="wrap">${cg[1].map(k => `<button data-tab="${k}" class="${tab === k ? 'on' : ''}"${tab === k ? ' aria-current="true"' : ''}>${t(k)}${bd(k)}</button>`).join('')}</div></nav>` : ''}`;
 }
 function overview(c) {
   const nx = b.steps.find(s => !s.done), u = b.updates[0], pend = b.change_orders.filter(x => x.status === 'pending');

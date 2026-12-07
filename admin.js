@@ -69,7 +69,7 @@ function loginEmail() {
   <input id="pw" type="password" autocomplete="current-password" placeholder="${t('password')}" aria-label="${t('password')}" style="letter-spacing:0;font-size:17px;text-align:start">
   <div class="err" role="alert">${esc(err)}</div><button class="primary" type="submit"${busy ? ' disabled' : ''}>${busy ? t('loading') : t('login')}</button>
   ${new URLSearchParams(location.search).has('first') ? `<p style="margin-top:14px"><button type="button" class="btn2" data-first>${t('firstLink')}</button></p>` : ''}
-  <button type="button" class="back" data-loginmode="pin">${t('usePin')}</button>
+  ${PIN_ON ? `<button type="button" class="back" data-loginmode="pin">${t('usePin')}</button>` : ''}
   <p class="legal" style="margin-top:14px;font-size:13px;opacity:.75"><a href="${S.L === 'en' ? 'privacy.html' : 'privacidad.html'}" target="_blank" rel="noopener">${t('privacyLink')}</a> · <a href="${S.L === 'en' ? 'terms.html' : 'terminos.html'}" target="_blank" rel="noopener">${t('termsLink')}</a></p>
   <div style="margin-top:16px">${S.langSeg()}</div></form></div>`;
 }
@@ -103,7 +103,7 @@ function accountCard() {
   return `<form class="card" id="pwf"><h2>${t('myAccount')}</h2><p class="sub">${esc(me.email || '')} · ${t('role_' + me.role)}</p>
   <label>${t('newPw')}<input id="npw" type="password" autocomplete="new-password" minlength="8" style="display:block;width:100%;margin-top:6px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);min-height:44px;font-size:16px"></label>
   <button class="btn2" type="submit" style="margin-top:10px">${t('changePw')}</button>
-  <div class="pinrow"><div><b>${t('pinMine')}</b><small class="sub">${pinMine && pinMine.has(me.user_id) ? '✓ ' + t('pinHas') : t('pinMineS')}</small></div><button class="btn2" type="button" data-mypin>${pinMine && pinMine.has(me.user_id) ? t('pinChange') : t('pinAskBtn')}</button></div></form>`;
+  ${PIN_ON ? `<div class="pinrow"><div><b>${t('pinMine')}</b><small class="sub">${pinMine && pinMine.has(me.user_id) ? '✓ ' + t('pinHas') : t('pinMineS')}</small></div><button class="btn2" type="button" data-mypin>${pinMine && pinMine.has(me.user_id) ? t('pinChange') : t('pinAskBtn')}</button></div>` : ''}</form>`;
 }
 function teamCard() {
   const inp = 'style="display:block;width:100%;margin-top:6px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);min-height:44px;font-size:16px"';
@@ -112,7 +112,7 @@ function teamCard() {
   return `<div class="card"><h2>${t('team')}</h2><p class="sub">${t('teamSub')}</p>
   ${team.map(m => `<div class="row trow"><div><b>${esc(m.name)}</b>${m.user_id === me.user_id ? ` <small class="sub">(${t('you')})</small>` : ''}<br><small class="sub">${esc(m.email)}</small></div>
     ${m.user_id === me.user_id ? `<span class="pill">${t('role_' + m.role)}</span>` : `<select data-setrole="${m.user_id}" aria-label="${t('roleL')}">${roles.map(r => `<option value="${r}"${m.role === r ? ' selected' : ''}>${t('role_' + r)}</option>`).join('')}</select>`}
-    <button class="btn2" data-resetpw="${m.user_id}">${t('resetPw')}</button><button class="btn2" data-setpin="${m.user_id}">${pinMine && pinMine.has(m.user_id) ? t('pinChange') : t('pinSet')}</button>${m.user_id === me.user_id ? '<span></span>' : `<button class="btn2 danger" data-rmm="${m.user_id}">${t('removeM')}</button>`}</div>`).join('')}
+    <button class="btn2" data-resetpw="${m.user_id}">${t('resetPw')}</button>${PIN_ON ? `<button class="btn2" data-setpin="${m.user_id}">${pinMine && pinMine.has(m.user_id) ? t('pinChange') : t('pinSet')}</button>` : ''}${m.user_id === me.user_id ? '<span></span>' : `<button class="btn2 danger" data-rmm="${m.user_id}">${t('removeM')}</button>`}</div>`).join('')}
   ${lc ? `<div class="card" style="border-color:var(--cu);margin-top:14px"><b>${t('sendCreds')}</b><pre style="white-space:pre-wrap;font:inherit;margin:8px 0">${esc(msg)}</pre><div class="acts"><button class="primary" data-copylink="${esc(msg)}">${t('copy')}</button><a class="btn2" href="https://wa.me/?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">WhatsApp</a><button class="btn2" data-hidecreds>${t('done2')}</button></div></div>` : ''}
   <form id="teamf" style="margin-top:16px"><h3 style="margin:0 0 8px">${t('addMember')}</h3><div class="grid2">
   <label>${t('memberName')}<input id="tm-name" maxlength="80" ${inp}></label><label>${t('email')}<input id="tm-email" type="email" autocapitalize="off" maxlength="160" ${inp}></label>
@@ -2722,6 +2722,8 @@ function openSheet(html, label) {
 }
 
 /* ---- PIN keypad ---- */
+// PIN_ON turns on when the v17 migration and the pin-login function are live in Supabase
+const PIN_ON = false;
 let loginMode = 'pin', pinBuf = '', pinMine = null, pinAsked = false;
 const pinDots = (n, id = 'pdots') => `<div class="pdots" id="${id}" role="img" aria-label="${t('pinOf').replace('{n}', n)}">${[0, 1, 2, 3, 4, 5].map(i => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</div>`;
 const pinKeys = attr => `<div class="pkeys" role="group" aria-label="${t('pinKeys')}">${['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', 'del'].map(k => k === '' ? '<span></span>' : k === 'del'
@@ -2729,7 +2731,7 @@ const pinKeys = attr => `<div class="pkeys" role="group" aria-label="${t('pinKey
   : `<button type="button" class="pk" ${attr}="${k}">${k}</button>`).join('')}</div>`;
 const legalBits = () => `<p class="legal" style="margin-top:14px;font-size:13px;opacity:.75"><a href="${S.L === 'en' ? 'privacy.html' : 'privacidad.html'}" target="_blank" rel="noopener">${t('privacyLink')}</a> · <a href="${S.L === 'en' ? 'terms.html' : 'terminos.html'}" target="_blank" rel="noopener">${t('termsLink')}</a></p><div style="margin-top:16px">${S.langSeg()}</div>`;
 function login() {
-  if (loginMode !== 'pin' || new URLSearchParams(location.search).has('first')) return loginEmail();
+  if (!PIN_ON || loginMode !== 'pin' || new URLSearchParams(location.search).has('first')) return loginEmail();
   return `<div class="lock"><div class="box pinbox${busy ? ' wait' : ''}">${S.MARK('l')}<h1>${t('pinT')}</h1><p>${busy ? t('pinBusy') : t('pinS')}</p>
   ${pinDots(pinBuf.length)}<div class="err" role="alert" id="pinerr">${esc(err)}</div>${pinKeys('data-pk')}
   <button type="button" class="back" data-loginmode="email">${t('useEmail')}</button>${legalBits()}</div></div>`;
@@ -2790,7 +2792,7 @@ function pinSheet(uid) {
 }
 const pinLater = () => { try { return !!localStorage.getItem('cplus-pinlater'); } catch (_) { return false; } };
 function pinAsk() {
-  if (!me || !pinMine || pinMine.has(me.user_id) || pinLater()) return '';
+  if (!PIN_ON || !me || !pinMine || pinMine.has(me.user_id) || pinLater()) return '';
   return `<div class="card pinask"><div><b>${t('pinAskT')}</b><p class="sub">${t('pinAskS')}</p></div><div class="acts"><button class="primary" data-mypin>${t('pinAskBtn')}</button><button class="btn2" data-pinlater>${t('notNow')}</button></div></div>`;
 }
 function loadPinMine() { API.pinStatus().then(a => { pinMine = new Set(a); if (view === 'home') render(); }).catch(() => { pinMine = null; }); }
@@ -2930,7 +2932,7 @@ function moreSheet() {
 }
 function v13After() {
   if (view === 'home' || view === 'project') { const h = bnav(); if (h) app.insertAdjacentHTML('beforeend', h); document.body.classList.toggle('hasbnav', !!h); } else document.body.classList.remove('hasbnav');
-  if (!pinAsked && me && (view === 'home' || view === 'project')) { pinAsked = true; loadPinMine(); }
+  if (PIN_ON && !pinAsked && me && (view === 'home' || view === 'project')) { pinAsked = true; loadPinMine(); }
 }
 
 /* one listener, first in line, for everything above */
