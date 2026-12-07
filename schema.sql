@@ -465,3 +465,6 @@ insert into setup_code (code) select upper(encode(extensions.gen_random_bytes(4)
 -- (ya aplicado en Supabase: ver la migración "lead_photos_and_alerts")
 -- ---------- versión 5: proyectos recibidos, obra y taxes ----------
 -- ver supabase/v5_field_and_taxes.sql (aplicado como "v5_field_and_taxes")
+
+-- v20 (Dec 2026): payment stages can have a date; client_project returns it; morning summary counts late stages
+alter table milestones add column if not exists due_on date;

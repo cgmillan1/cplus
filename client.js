@@ -23,8 +23,8 @@ function page() {
   <main tabindex="-1"><div class="wrap">${secs[tab](c)}</div></main><footer><div>© ${esc(contact.company || 'C Plus LLC')}</div><button data-reload>${t('refresh')}</button></footer>`);
 }
 /* 8 sections grouped into 4 or 5 so the phone shows them without scrolling sideways */
-S.addText({ nxT: 'Lo siguiente', cnxCo: 'Tienes un cambio por aprobar', cnxCoB: 'Revisar y aprobar', cnxPay: 'Próximo pago: {s}', cnxPayS: 'Falta {a} de esta etapa.', cnxPayB: 'Ver pagos', cnxStep: 'Lo que sigue en tu obra', cnxStepB: 'Ver avances' },
-  { nxT: 'Up next', cnxCo: 'You have a change to approve', cnxCoB: 'Review and approve', cnxPay: 'Next payment: {s}', cnxPayS: '{a} still due on this stage.', cnxPayB: 'See payments', cnxStep: 'What comes next on your job', cnxStepB: 'See progress' });
+S.addText({ cDue: 'Fecha: {d}', nxT: 'Lo siguiente', cnxCo: 'Tienes un cambio por aprobar', cnxCoB: 'Revisar y aprobar', cnxPay: 'Próximo pago: {s}', cnxPayS: 'Falta {a} de esta etapa.', cnxPayB: 'Ver pagos', cnxStep: 'Lo que sigue en tu obra', cnxStepB: 'Ver avances' },
+  { cDue: 'Date: {d}', nxT: 'Up next', cnxCo: 'You have a change to approve', cnxCoB: 'Review and approve', cnxPay: 'Next payment: {s}', cnxPayS: '{a} still due on this stage.', cnxPayB: 'See payments', cnxStep: 'What comes next on your job', cnxStepB: 'See progress' });
 S.addText({ cg_overview: 'Resumen', cg_money: 'Dinero', cg_work: 'Obra', cg_docs: 'Documentos', cg_messages: 'Mensajes' }, { cg_overview: 'Overview', cg_money: 'Money', cg_work: 'Work', cg_docs: 'Documents', cg_messages: 'Messages' });
 const CGROUPS = [['cg_overview', ['overview']], ['cg_money', ['estimate', 'pays', 'changes']], ['cg_work', ['updates', 'steps', 'materials']], ['cg_docs', ['docs']], ['cg_messages', ['messages']]];
 const lastIn = {};
@@ -40,7 +40,7 @@ function overview(c) {
   const nx = b.steps.find(s => !s.done), u = b.updates[0], pend = b.change_orders.filter(x => x.status === 'pending');
   const due = c.ms.find(m => (m.st === 'next' || m.st === 'partial') && m.left > 0.5);
   const nxc = pend.length ? [t('cnxCo'), pend.map(x => esc(x.title) + ' · ' + money(x.amount)).join('<br>'), t('cnxCoB'), 'changes', 'warn']
-    : due ? [t('cnxPay').replace('{s}', esc(due.label || t('schedule'))), t('cnxPayS').replace('{a}', money(due.left)), t('cnxPayB'), 'pays', 'money']
+    : due ? [t('cnxPay').replace('{s}', esc(due.label || t('schedule'))), t('cnxPayS').replace('{a}', money(due.left)) + (due.due_on ? ' ' + t('cDue').replace('{d}', fdate(due.due_on)) + '.' : ''), t('cnxPayB'), 'pays', 'money']
     : nx ? [t('cnxStep'), esc(nx.title) + (nx.due_date ? ' · ' + fdate(nx.due_date) : ''), t('cnxStepB'), 'updates', ''] : null;
   return `${nxc ? `<div class="card nxcard nx-${nxc[4]}"><div class="nx-txt"><small>${t('nxT')}</small><b>${nxc[0]}</b><span>${nxc[1]}</span></div><button class="primary" data-tab="${nxc[3]}">${nxc[2]}</button></div>` : ''}${instCard()}
   ${b.project.details ? `<div class="card"><h2>${t('aboutProject')}</h2><p style="white-space:pre-wrap;margin:6px 0 0">${esc(b.project.details)}</p></div>` : ''}
@@ -62,7 +62,7 @@ function pays(c) {
   return `<div class="card"><h2>${t('pays')}</h2><p class="sub">${t('paySub')}</p>
   <div class="kpis" style="margin:0"><div class="kpi pos"><small>${t('paidSoFar')}</small><b>${money(c.paid)}</b></div><div class="kpi"><small>${t('remaining')}</small><b>${money(c.bal)}</b></div><div class="kpi"><small>${t('total')}</small><b>${money(c.tot)}</b></div></div>
   <div class="bar" style="height:16px;margin-top:16px"><i style="width:${pc}%;background:var(--ok)"></i></div><p class="sub">${Math.round(pc)}% ${t('paidPct')}</p></div>
-  ${c.ms.length ? `<div class="card"><h2>${t('schedule')}</h2>${c.ms.map(m => `<div class="ms"><span class="dot ${m.st === 'paid' ? 'y' : m.st === 'partial' ? 'h' : ''}">✓</span><div><b>${esc(m.label)}</b><small>${m.st === 'partial' ? money(m.covered) + ' ' + t('coveredOf') + ' ' + money(m.amount) : ''}</small><span class="pill ${m.st}" style="margin-top:4px">${t('ms_' + m.st)}</span></div><span class="n">${money(m.amount)}</span></div>`).join('')}</div>` : ''}
+  ${c.ms.length ? `<div class="card"><h2>${t('schedule')}</h2>${c.ms.map(m => `<div class="ms"><span class="dot ${m.st === 'paid' ? 'y' : m.st === 'partial' ? 'h' : ''}">✓</span><div><b>${esc(m.label)}</b><small>${m.st === 'partial' ? money(m.covered) + ' ' + t('coveredOf') + ' ' + money(m.amount) : ''}${m.due_on && m.st !== 'paid' ? `${m.st === 'partial' ? ' · ' : ''}<span class="${m.due_on < S.today() ? 'neg' : ''}">${t('cDue').replace('{d}', fdate(m.due_on))}</span>` : ''}</small><span class="pill ${m.st}" style="margin-top:4px">${t('ms_' + m.st)}</span></div><span class="n">${money(m.amount)}</span></div>`).join('')}</div>` : ''}
   <div class="card"><h2>${t('history')}</h2>${b.payments.length ? `<table><thead><tr><th>${t('date')}</th><th>${t('note')}</th><th class="n">${t('amt')}</th></tr></thead><tbody>${b.payments.map(x => `<tr><td style="white-space:nowrap">${fdate(x.paid_on)}</td><td>${esc([((c.ms.find(m => m.id === x.milestone_id) || {}).label), x.note].filter(Boolean).join(' · '))}</td><td class="n">${money(x.amount)}</td></tr>`).join('')}</tbody><tfoot><tr class="tot"><td colspan="2">${t('paidSoFar')}</td><td class="n">${money(c.paid)}</td></tr><tr><td colspan="2"><b>${t('remaining')}</b></td><td class="n"><b>${money(c.bal)}</b></td></tr></tfoot></table>` : `<p class="sub">${t('none')}</p>`}</div>`;
 }
 function changes() {

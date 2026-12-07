@@ -1224,3 +1224,16 @@ select[data-setrole]{min-height:44px;padding:6px 10px;border-radius:10px;border:
 .esttot-h b{font-size:32px;line-height:1.15;font-variant-numeric:tabular-nums}
 .estbk{display:grid;grid-template-columns:1fr auto;gap:4px 12px;margin:12px 0 0;font-size:15px}
 .estbk dt{color:var(--mute)}.estbk dd{margin:0;text-align:end;font-variant-numeric:tabular-nums;font-weight:600}
+/* v16: scheduled payments */
+.msc-due{margin:6px 0 0;font-size:14px;font-weight:600;color:var(--mute)}
+.msc-due.late{color:#b42318}
+.r-ms .dt input{min-width:0}
+@media (min-width:701px){.r-ms{grid-template-columns:minmax(0,1fr) 130px 160px 44px}}
+@media (max-width:700px){.r-ms .dt{grid-area:2/2}}
+.psheet #pl-first{display:block;width:100%;min-height:48px;margin-top:6px;padding:0 12px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);font-size:16px}
+.psheet>label{margin-top:14px}
+.pl-h{font-size:15px;margin:16px 0 6px}
+.pl-prev{list-style:none;margin:0;padding:0;border:1px solid var(--line);border-radius:12px}
+.pl-prev li{display:flex;justify-content:space-between;gap:10px;padding:10px 12px;border-top:1px solid var(--line);font-variant-numeric:tabular-nums}
+.pl-prev li:first-child{border-top:0}
+.msc-acts{display:grid;grid-template-columns:1fr 1fr}.msc-acts>:first-child{grid-column:1/-1}.msc-acts>*{width:100%}

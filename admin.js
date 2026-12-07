@@ -966,7 +966,7 @@ function cInvoices(emb) {
     <label>${t('invBillTo')}<input id="iv-to" maxlength="160" value="${esc(p.source_company || p.client_name || '')}"></label>
     <label>${t('invEmail')}<input id="iv-email" type="email" maxlength="160" value="${esc(p.source_company ? '' : (p.client_email || ''))}"></label>
     <label>${t('invIssued')}<input id="iv-date" type="date" value="${S.today()}"></label>
-    <label>${t('invTerms')}<select id="iv-terms">${[[15, 'Net 15'], [30, 'Net 30'], [45, 'Net 45'], [0, t('invOnReceipt')]].map(([v, l]) => `<option value="${v}"${v === 30 ? ' selected' : ''}>${l}</option>`).join('')}</select></label>
+    <label>${t('invTerms')}<select id="iv-terms">${(() => { const md = invMs && (cur.milestones.find(z => z.id === invMs) || {}).due_on; return (md && md >= S.today() ? `<option value="ms" selected>${t('plInvDue').replace('{d}', fdate(md))}</option>` : '') + [[15, 'Net 15'], [30, 'Net 30'], [45, 'Net 45'], [0, t('invOnReceipt')]].map(([v, l]) => `<option value="${v}"${v === 30 && !(md && md >= S.today()) ? ' selected' : ''}>${l}</option>`).join(''); })()}</select></label>
     <label class="wide">${t('invNote')}<input id="iv-note" maxlength="300" placeholder="${t('invNotePh')}"></label>
     <div class="npbar wide"><button class="btn2" type="button" data-invcancel>${t('cancel')}</button><button class="primary" type="submit">${t('invCreate')}</button></div></form>` : ''}
   ${list.map(i => `<div class="co inv"><div class="top2"><b>${esc(i.number)} · ${esc(i.bill_to || '·')}</b><b class="amt">${money(i.amount)}</b></div>
@@ -1683,7 +1683,7 @@ app.addEventListener('submit', async e => {
     if (id === 'invf') {
       const amount = +$('#iv-amt').value || 0; if (!amount) { $('#iv-amt').setAttribute('aria-invalid', 'true'); return $('#iv-amt').focus(); }
       { const L2 = invTotals(cur).left; if (amount > L2 + 0.5 && !confirm(t('invOverQ').replace('{a}', money(L2)))) return; }
-      const issued = $('#iv-date').value || S.today(), due = new Date(Date.parse(issued) + (+$('#iv-terms').value) * 864e5).toISOString().slice(0, 10);
+      const issued = $('#iv-date').value || S.today(), due = $('#iv-terms').value === 'ms' ? (cur.milestones.find(z => z.id === invMs) || {}).due_on || issued : new Date(Date.parse(issued) + (+$('#iv-terms').value) * 864e5).toISOString().slice(0, 10);
       const row = await API.insert('invoices', { project_id: cur.project.id, amount, bill_to: $('#iv-to').value.trim(), bill_email: $('#iv-email').value.trim(), issued_on: issued, due_on: due, note: $('#iv-note').value.trim(), milestone_id: invMs || null });
       (cur.invoices = cur.invoices || []).push(row); invForm = false; invMs = null; render(); S.toast(t('invMade').replace('{n}', row.number)); return;
     }
@@ -3005,16 +3005,17 @@ function cPays() {
   const invFor = m => invOf(cur).find(i => i.milestone_id === m.id && i.status !== 'void');
   const card = (m, i) => { const iv = invFor(m);
     return `<div class="mscard st-${m.st}"><div class="msc-top"><span class="msc-ico" aria-hidden="true"><svg viewBox="0 0 24 24">${MSICO[m.st]}</svg></span><div class="msc-t"><b>${esc(m.label || t('stageN').replace('{n}', i + 1))}</b><span class="msc-pill">${t('ms_' + m.st)}</span></div><span class="msc-amt">${m0(m.amount)}</span></div>
+    ${msDue(m)}
     ${m.st === 'partial' ? `<div class="msc-bar" role="img" aria-label="${Math.round(m.covered / m.amount * 100)}%"><i style="width:${Math.round(m.covered / m.amount * 100)}%"></i></div><p class="msc-line">${t('paidOf').replace('{a}', m0(m.covered)).replace('{b}', m0(m.amount))} · <b>${t('stillDue').replace('{a}', m0(m.left))}</b></p>` : ''}
     ${m.st === 'paid' ? `<p class="msc-line">${t('paidFull')}</p>` : ''}
     ${m.pays.length ? `<p class="msc-pays">${m.pays.map(x => `${fdate(x.paid_on)} · ${m0(x.amount)}${x.method ? ' · ' + esc(payM(x.method)) : ''}`).join('<br>')}</p>` : ''}
     ${iv ? `<div class="msc-inv">${invPill(iv)}<span>${esc(iv.number)} · ${m0(iv.amount)}</span><button class="btn2 sm" data-invpdf="${iv.id}">PDF</button>${iv.status === 'draft' || iv.status === 'sent' ? `<button class="btn2 sm" data-invsend="${iv.id}">${iv.status === 'sent' ? t('invResend') : t('invSend')}</button>` : ''}</div>` : ''}
-    ${m.st !== 'paid' ? `<div class="msc-acts"><button class="${m.st === 'next' || m.st === 'partial' ? 'primary' : 'btn2'}" data-paysheet="${m.id}">${t('logPayBtn')}</button>${iv ? '' : `<button class="btn2" data-invms="${m.id}">${t('invForStage')}</button>`}</div>` : ''}</div>`; };
+    ${m.st !== 'paid' ? `<div class="msc-acts"><button class="${m.st === 'next' || m.st === 'partial' ? 'primary' : 'btn2'}" data-paysheet="${m.id}">${t('logPayBtn')}</button>${iv ? '' : `<button class="btn2" data-invms="${m.id}">${t('invForStage')}</button>`}<button class="btn2" data-plan="${m.id}">${t(m.st === 'partial' ? 'plLeftBtn' : 'plBtn')}</button></div>` : ''}</div>`; };
   return `<section class="paysum card"><div class="ps-row"><div><small>${t('collected')}</small><b class="ps-in">${m0(c.paid)}</b></div><div class="ps-r"><small>${t('receivable')}</small><b class="ps-due">${m0(c.bal)}</b></div></div>
     <div class="ps-bar" role="img" aria-label="${pct}% ${t('collected')}"><i style="width:${pct}%"></i></div><p class="ps-of">${pct}% ${t('of')} ${m0(c.tot)}</p>
     ${c.paid ? `<div class="ps-split"><span class="sw-mat"></span>${t('mat2')} <b>${m0(matIn)}</b><span class="sw-lab"></span>${t('lab2')} <b>${m0(labIn)}</b>${noSplit > 0.5 ? `<span class="sw-no"></span>${t('noSplit')} <b>${m0(noSplit)}</b>` : ''}</div>` : ''}</section>
   <div class="card"><div class="cardhead"><h2>${t('schedule')}</h2><button class="btn2 sm" data-msedit aria-pressed="${msEdit}">${msEdit ? t('doneEdit') : t('msEditBtn')}</button></div>
-    ${msEdit ? `<p class="sub">${t('msHint')} ${t('scheduleTotal')}: <b>${money(c.msTotal)}</b> · ${t('contract')}: <b>${money(c.tot)}</b></p>${c.ms.map(m => `<div class="row r-ms">${fld('milestones', m, 'label', 'text', 'lb2')}${fld('milestones', m, 'amount', 'number', 'am')}<span></span>${del('milestones', m.id)}</div>`).join('')}<button class="add" data-add="milestones">${t('addMs')}</button>`
+    ${msEdit ? `<p class="sub">${t('msHint')} ${t('scheduleTotal')}: <b>${money(c.msTotal)}</b> · ${t('contract')}: <b>${money(c.tot)}</b></p>${c.ms.map(m => `<div class="row r-ms">${fld('milestones', m, 'label', 'text', 'lb2')}${fld('milestones', m, 'amount', 'number', 'am')}${fld('milestones', m, 'due_on', 'date', 'dt')}${del('milestones', m.id)}</div>`).join('')}<button class="add" data-add="milestones">${t('addMs')}</button>`
       : c.ms.length ? `<div class="mslist">${c.ms.map(card).join('')}</div>` : `<p class="sub">${t('noMs')}</p><button class="primary" data-msquick>${t('msQuick')}</button> <button class="add" data-msedit>${t('addMs')}</button>`}
     ${!msEdit ? `<button class="btn2 wide" data-paysheet="">${t('logOtherPay')}</button>` : ''}</div>
   ${cInvoices(true)}
@@ -3189,6 +3190,73 @@ document.addEventListener('visibilitychange', async () => {
   try { await loadAll(); render(); } catch (_) {}
 });
 
+/* ---------- v16: schedule payments (dates per stage, split what is left into dated payments) ---------- */
+S.addText({ plBtn: 'Agendar', plLeftBtn: 'Agendar lo que falta', plDue: 'Vence {d}', plLate: 'Atrasado · venció {d}', plToday: 'Vence hoy',
+  plT: 'Agendar pagos', plLeft: 'Falta por cobrar de esta etapa: {a}', plN: '¿En cuántos pagos?', plFirst: 'Fecha del primer pago', plEvery: 'Cada cuánto',
+  plW1: 'Cada semana', plW2: 'Cada 2 semanas', plM1: 'Cada mes', plPrev: 'Así quedará', plSave: 'Guardar fechas', plSaved: 'Pagos agendados. Puedes crear la factura de cada uno.',
+  plPart: '{l} · pago {i} de {n}', plOne: 'Un pago', plInvDue: 'Con la fecha de la etapa ({d})', plNeed: 'Elige la fecha del primer pago.',
+  nxLate: 'Pago atrasado: {s}', nxLateS: 'Venció el {d}. Faltan {a}.', plNoLeft: 'Esta etapa ya está pagada.' },
+{ plBtn: 'Schedule', plLeftBtn: 'Schedule what is left', plDue: 'Due {d}', plLate: 'Late · was due {d}', plToday: 'Due today',
+  plT: 'Schedule payments', plLeft: 'Still due on this stage: {a}', plN: 'In how many payments?', plFirst: 'Date of the first payment', plEvery: 'How often',
+  plW1: 'Every week', plW2: 'Every 2 weeks', plM1: 'Every month', plPrev: 'This is how it will look', plSave: 'Save dates', plSaved: 'Payments scheduled. You can create the invoice for each one.',
+  plPart: '{l} · payment {i} of {n}', plOne: 'One payment', plInvDue: 'Due with the stage date ({d})', plNeed: 'Pick the date of the first payment.',
+  nxLate: 'Late payment: {s}', nxLateS: 'It was due {d}. {a} still due.', plNoLeft: 'This stage is already paid.' });
+function msDue(m) {
+  if (!m.due_on || m.st === 'paid') return m.due_on && m.st === 'paid' ? '' : '';
+  const td = S.today(), late = m.due_on < td;
+  return `<p class="msc-due${late ? ' late' : ''}">${late ? t('plLate').replace('{d}', fdate(m.due_on)) : m.due_on === td ? t('plToday') : t('plDue').replace('{d}', fdate(m.due_on))}</p>`;
+}
+const plDays = (d, n) => { const x = new Date(d + "T12:00"); x.setDate(x.getDate() + n); return x.toISOString().slice(0, 10); };
+const addMonths = (d, n) => { const x = new Date(d + 'T12:00'), day = x.getDate(); x.setDate(1); x.setMonth(x.getMonth() + n); x.setDate(Math.min(day, new Date(x.getFullYear(), x.getMonth() + 1, 0).getDate())); return x.toISOString().slice(0, 10); };
+function planRows(left, n, first, every, label) {
+  const base = Math.floor(left / n * 100) / 100, rows = [];
+  for (let i = 0; i < n; i++) rows.push({ amount: i === n - 1 ? Math.round((left - base * (n - 1)) * 100) / 100 : base, due_on: !first ? null : every === 'm1' ? addMonths(first, i) : plDays(first, i * (every === 'w1' ? 7 : 14)), label: n === 1 ? label : t('plPart').replace('{l}', label).replace('{i}', i + 1).replace('{n}', n) });
+  return rows;
+}
+function planSheet(msId) {
+  const m = S.calc(cur).ms.find(x => x.id === msId); if (!m) return;
+  if (m.left < 0.5) return S.toast(t('plNoLeft'));
+  const chip = (name, v, lab, on) => `<label class="chipr"><input type="radio" name="${name}" value="${v}"${on ? ' checked' : ''}><span>${lab}</span></label>`;
+  const el = openSheet(`<form id="plf" class="psheet"><h2>${t('plT')}</h2><p class="sub">${esc(m.label || '')} · ${t('plLeft').replace('{a}', m0(m.left))}</p>
+    <fieldset><legend>${t('plN')}</legend><div class="chips">${[1, 2, 3, 4, 6].map(n => chip('pl-n', n, n === 1 ? t('plOne') : n, n === 1)).join('')}</div></fieldset>
+    <label>${t('plFirst')}<input id="pl-first" type="date" value="${m.due_on && m.due_on >= S.today() ? m.due_on : plDays(S.today(), 7)}" required></label>
+    <fieldset id="pl-ev" hidden><legend>${t('plEvery')}</legend><div class="chips">${chip('pl-e', 'w1', t('plW1'))}${chip('pl-e', 'w2', t('plW2'), 1)}${chip('pl-e', 'm1', t('plM1'))}</div></fieldset>
+    <h3 class="pl-h">${t('plPrev')}</h3><ol class="pl-prev" id="pl-prev" aria-live="polite"></ol>
+    <div class="qacts"><button type="button" class="btn2" data-qclose>${t('cancel')}</button><button class="primary" type="submit">${t('plSave')}</button></div></form>`, t('plT'));
+  const read = () => ({ n: +(el.querySelector('[name=pl-n]:checked') || {}).value || 1, e: (el.querySelector('[name=pl-e]:checked') || {}).value || 'w2', f: el.querySelector('#pl-first').value });
+  const draw = () => { const r = read(); el.querySelector('#pl-ev').hidden = r.n === 1;
+    el.querySelector('#pl-prev').innerHTML = planRows(m.left, r.n, r.f, r.e, m.label || t('schedule')).map(x => `<li><span>${x.due_on ? fdate(x.due_on) : '·'}</span><b>${m0(x.amount)}</b></li>`).join(''); };
+  el.addEventListener('change', draw); el.addEventListener('input', draw); draw();
+  el.querySelector('[data-qclose]').addEventListener('click', closeSheet);
+  el.querySelector('#plf').addEventListener('submit', async e => {
+    e.preventDefault(); const r = read(); if (!r.f) { S.toast(t('plNeed')); return el.querySelector('#pl-first').focus(); }
+    const btn = el.querySelector('[type=submit]'); btn.disabled = true;
+    try { await savePlan(m, planRows(m.left, r.n, r.f, r.e, m.label || t('schedule'))); closeSheet(); render(); S.toast(t('plSaved')); }
+    catch (x) { btn.disabled = false; fail(x); }
+  });
+}
+/* The part already paid stays as this stage; what is left becomes dated stages right after it. Payments apply in order, so the totals do not change. */
+async function savePlan(m, rows) {
+  const list = cur.milestones.slice().sort((a, b) => (a.sort || 0) - (b.sort || 0)), at = list.findIndex(x => x.id === m.id), rowM = list[at];
+  const paidPart = Math.round(m.covered * 100) / 100, out = [];
+  if (paidPart > 0.004) {
+    Object.assign(rowM, await API.update('milestones', rowM.id, { amount: paidPart }));
+    out.push(rowM);
+    for (const r of rows) out.push(await API.insert('milestones', { project_id: cur.project.id, label: r.label, amount: r.amount, due_on: r.due_on, sort: 0 }));
+  } else {
+    const [f, ...rest] = rows;
+    Object.assign(rowM, await API.update('milestones', rowM.id, { amount: f.amount, due_on: f.due_on, label: f.label }));
+    out.push(rowM);
+    for (const r of rest) out.push(await API.insert('milestones', { project_id: cur.project.id, label: r.label, amount: r.amount, due_on: r.due_on, sort: 0 }));
+  }
+  const fresh = out.filter(x => !cur.milestones.includes(x)); cur.milestones.push(...fresh);
+  const order = [...list.slice(0, at), ...out, ...list.slice(at + 1)];
+  for (const [i, x] of order.entries()) if (x.sort !== i) Object.assign(x, await API.update('milestones', x.id, { sort: i }));
+}
+document.addEventListener('click', e => {
+  const x = e.target.closest('[data-plan]'); if (!x || !cur) return;
+  e.preventDefault(); e.stopPropagation(); planSheet(x.dataset.plan);
+}, true);
 /* ---------- v15: what's next, one timeline for the work, quick starts, today card ---------- */
 S.addText({
   nxT: 'Lo siguiente', nxApx: '{n} gasto(s) esperan tu aprobación', nxApxS: 'Revísalos para que el equipo siga comprando.', nxApxB: 'Revisar gastos',
@@ -3230,6 +3298,7 @@ function nextAct() {
   const u = unseen(cur); if (u) return A('nxMsg', t('nxMsgS').replace('{n}', u), 'nxMsgB', 'data-ctab="messages"');
   if (!c.ms.length && c.tot > 0) return A('nxNoMs', t('nxNoMsS'), 'nxNoMsB', 'data-msquick');
   const nx = c.ms.find(m => m.st === 'next' || m.st === 'partial');
+  if (nx && nx.left > 0.5 && nx.due_on && nx.due_on < S.today()) return { ...A('nxLate', t('nxLateS').replace('{d}', fdate(nx.due_on)).replace('{a}', money(nx.left)), 'nxCollectB', `data-paysheet="${nx.id}"`, 'warn'), title: t('nxLate').replace('{s}', esc(nx.label || t('schedule'))) };
   if (nx && nx.left > 0.5) return { ...A('nxCollect', t('nxCollectS').replace('{a}', money(nx.left)), 'nxCollectB', `data-paysheet="${nx.id}"`, 'money'), title: t('nxCollect').replace('{s}', esc(nx.label || t('schedule'))) };
   const dr = cur.change_orders.filter(x => x.status === 'draft').length; if (dr) return A('nxCo', t('nxCoS').replace('{n}', dr), 'nxCoB', 'data-ctab="changes"');
   if (cur.steps.length && c.sd === cur.steps.length && c.tot > 0 && c.bal < 0.5 && stOf(p) !== 'done') return A('nxClose', t('nxCloseS'), 'nxCloseB', 'data-ctab="project"', 'ok');
