@@ -261,6 +261,7 @@
     async uploadLeadPhoto(blob, folder, n) { const path = `new/${folder}/${n}.jpg`; ok(await sb.storage.from('lead_photos').upload(path, blob, { contentType: 'image/jpeg', upsert: false })); return path; },
     async leadPhotoUrls(paths) { if (!paths.length) return {}; const r = ok(await sb.storage.from('lead_photos').createSignedUrls(paths, 3600)); return Object.fromEntries(r.filter(x => x.signedUrl).map(x => [x.path, x.signedUrl])); },
     /* client side: no login, only the private token */
+    async clientSiblings(tok) { const { data, error } = await sb.rpc('client_siblings', { tok }); if (error) throw error; return Array.isArray(data) ? data : null; },
     async clientProject(tok) { clientTok = tok; const r = ok(await sb.rpc('client_project', { tok })); if (r) { lastClientSign = Date.now(); await clientFiles(); } return r; },
     async clientComment(tok, who, msg) { ok(await sb.rpc('client_comment', { tok, who, msg })); },
     async clientDecide(tok, co, approve, who) { ok(await sb.rpc('client_decide', { tok, co, approve, who })); },

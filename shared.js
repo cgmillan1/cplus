@@ -7,7 +7,7 @@ es: {
  done:'completado',start:'Inicio',end:'Entrega estimada',st_estimate_sent:'Estimado enviado',st_estimate_accepted:'Estimado aceptado',st_progress:'En progreso',st_done:'Terminado',st_planning:'Estimado enviado',st_paused:'En progreso',
  total:'Total del proyecto',labor:'Mano de obra',subtotal:'Subtotal',taxMat:'Impuesto sobre materiales',desc:'Concepto',qty:'Cant.',price:'Precio',amount:'Importe',
  paidSoFar:'Has pagado',remaining:'Falta por pagar',paidPct:'del total pagado',history:'Historial de pagos',date:'Fecha',note:'Nota',amt:'Monto',
- schedule:'Calendario de pagos',ms_paid:'Pagado',ms_next:'Siguiente pago',ms_later:'Pendiente',coveredOf:'cubierto de',
+ schedule:'Calendario de pagos',ms_paid:'Pagado',ms_next:'Siguiente pago',ms_later:'Pendiente',ms_partial:'Pago parcial',coveredOf:'cubierto de',
  estSub:'Detalle del trabajo cotizado.',paySub:'Lo que has pagado y lo que falta por pagar.',matSub:'Todo lo necesario para tu proyecto y lo que ya compramos.',
  all:'Todos',pending:'Por comprar',purchased:'Comprado',stepsSub:'Lo que ya hicimos y lo que sigue.',taken:'Pasos realizados',next:'Pasos pendientes',
  updSub:'Notas y fotos del equipo sobre tu proyecto.',contact:'¿Preguntas? Contáctanos',none:'Nada por aquí todavía.',
@@ -45,7 +45,7 @@ en: {
  done:'complete',start:'Start',end:'Estimated completion',st_estimate_sent:'Estimate sent',st_estimate_accepted:'Estimate accepted',st_progress:'In progress',st_done:'Completed',st_planning:'Estimate sent',st_paused:'In progress',
  total:'Project total',labor:'Labor',subtotal:'Subtotal',taxMat:'Tax on materials',desc:'Description',qty:'Qty',price:'Price',amount:'Amount',
  paidSoFar:'You have paid',remaining:'Still due',paidPct:'of the total paid',history:'Payment history',date:'Date',note:'Note',amt:'Amount',
- schedule:'Payment schedule',ms_paid:'Paid',ms_next:'Next payment',ms_later:'Upcoming',coveredOf:'covered of',
+ schedule:'Payment schedule',ms_paid:'Paid',ms_next:'Next payment',ms_later:'Upcoming',ms_partial:'Partly paid',coveredOf:'covered of',
  estSub:'Quoted work, line by line.',paySub:'What you have paid and what is still due.',matSub:'Everything your project needs and what we already bought.',
  all:'All',pending:'To buy',purchased:'Purchased',stepsSub:'What we have done and what comes next.',taken:'Steps completed',next:'Steps remaining',
  updSub:'Notes and photos from the crew about your project.',contact:'Questions? Contact us',none:'Nothing here yet.',
@@ -140,8 +140,9 @@ S.calc = function (b) {
   let cum = 0, nextSet = false;
   r.ms = (b.milestones || []).slice().sort((a, b) => (a.sort || 0) - (b.sort || 0)).map(m => {
     const before = cum; cum += +m.amount || 0;
-    let st = 'later'; if (paid >= cum - 0.005) st = 'paid'; else if (!nextSet) { st = 'next'; nextSet = true; }
-    return { ...m, st, covered: Math.max(0, Math.min(+m.amount || 0, paid - before)) };
+    const covered = Math.max(0, Math.min(+m.amount || 0, paid - before)), left = Math.max(0, (+m.amount || 0) - covered);
+    let st = 'later'; if (paid >= cum - 0.005) st = 'paid'; else if (!nextSet) { st = covered > 0.004 ? 'partial' : 'next'; nextSet = true; }
+    return { ...m, st, covered, left, pays: (b.payments || []).filter(x => x.milestone_id === m.id) };
   });
   r.msTotal = cum;
   return r;
@@ -217,4 +218,69 @@ S.printEstimate = function (b, contact) {
   addEventListener('afterprint', done);
   setTimeout(() => { try { print(); } catch (_) { done(); } }, 60);
 };
+})();
+
+/* ---- v14: document path, loading placeholders and the home-screen guide ---- */
+(function () {
+const S = window.CPLUS, t = k => S.t(k);
+S.addText({ pT: 'Documentos del proyecto', pSubA: 'Lo que ya está completo y lo que falta.', pSubC: 'Lo que ya está completo y lo que sigue en su proyecto.', pEst: 'Estimado', pCon: 'Contrato firmado', pCos: 'Órdenes de cambio', pDone: 'Acta de terminación firmada', pPay: 'Pago final', pDoneOn: 'Completado el {d}', pDoneOk: 'Completado', pWaitA: 'Enviado, esperando la firma del cliente', pWaitC: 'Le llegó para firmar', pConLater: 'Cuando se acepte el estimado', pConNow: 'Siguiente paso', pDoneLater: 'Al terminar la obra', pPayLater: 'Con la entrega del trabajo', pCosDone: '{n} aprobadas', pCosWait: '{n} esperando respuesta', pDocs: 'Documentos', upSignedPdf: 'Subir PDF firmado',
+  inT: 'Ponla en tu pantalla de inicio', inS: 'Se abre como una app, sin buscar el link.', inSAdmin: 'Se abre como una app y en el iPhone es la única forma de recibir los avisos.', inSClient: 'Guarda tu proyecto en tu teléfono y ábrelo como una app.', inIos1: 'Toca el botón Compartir', inIos1b: 'abajo en Safari (en Chrome está arriba a la derecha).', inIos2: 'Baja y toca "Agregar a pantalla de inicio".', inIos3: 'Toca "Agregar". Listo.', inAnd1: 'Toca el menú ⋮ arriba a la derecha.', inAnd2: 'Toca "Instalar app" o "Agregar a pantalla principal".', inAnd3: 'Confirma. Listo.', inInstall: 'Instalar', inDone: 'Ya lo hice', inLater: 'Ahora no', inHow: 'Cómo hacerlo' },
+{ pT: 'Project documents', pSubA: 'What is complete and what is still needed.', pSubC: 'What is complete and what comes next in your project.', pEst: 'Estimate', pCon: 'Signed contract', pCos: 'Change orders', pDone: 'Signed completion certificate', pPay: 'Final payment', pDoneOn: 'Completed {d}', pDoneOk: 'Completed', pWaitA: 'Sent, waiting for the client to sign', pWaitC: 'Sent to you to sign', pConLater: 'Once the estimate is accepted', pConNow: 'Next step', pDoneLater: 'When the work is finished', pPayLater: 'At delivery of the work', pCosDone: '{n} approved', pCosWait: '{n} waiting for an answer', pDocs: 'Documents', upSignedPdf: 'Upload signed PDF',
+  inT: 'Put it on your home screen', inS: 'It opens like an app, no need to find the link.', inSAdmin: 'It opens like an app, and on iPhone it is the only way to get notifications.', inSClient: 'Save your project on your phone and open it like an app.', inIos1: 'Tap the Share button', inIos1b: 'at the bottom in Safari (top right in Chrome).', inIos2: 'Scroll down and tap "Add to Home Screen".', inIos3: 'Tap "Add". Done.', inAnd1: 'Tap the ⋮ menu at the top right.', inAnd2: 'Tap "Install app" or "Add to Home screen".', inAnd3: 'Confirm. Done.', inInstall: 'Install', inDone: 'I did it', inLater: 'Not now', inHow: 'How to' });
+
+S.docPath = function (b) {
+  const docs = (b.documents || []).filter(x => x.status !== 'void'), c = S.calc(b);
+  const signed = x => x.status === 'signed' || !!x.file;
+  const of = k => docs.filter(x => x.kind === k).sort((x, y) => String(y.created_at).localeCompare(String(x.created_at)));
+  const pick = k => of(k).find(signed) || of(k).find(x => x.status === 'sent' || x.sign_status === 'sent') || null;
+  const st = ['estimate_sent', 'estimate_accepted', 'progress', 'done'].includes(b.project.status) ? b.project.status : 'progress';
+  const step = (key, x, laterTxt) => x ? (signed(x) ? { key, state: 'done', doc: x, when: x.signed_on || x.sign_done_at } : { key, state: 'wait', doc: x }) : { key, state: 'later', when: laterTxt };
+  const out = [{ key: 'pEst', state: 'done' }];
+  out.push(step('pCon', pick('contract'), st === 'estimate_sent' ? 'pConLater' : 'pConNow'));
+  const cos = (b.change_orders || []).filter(x => x.status !== 'draft');
+  if (cos.length) { const pend = cos.filter(x => x.status === 'pending').length; out.push({ key: 'pCos', state: pend ? 'wait' : 'done', n: cos.length, pend }); }
+  out.push(step('pDone', pick('completion'), 'pDoneLater'));
+  out.push({ key: 'pPay', state: c.tot > 0 && c.paid >= c.tot - 0.5 ? 'done' : 'later', when: 'pPayLater' });
+  return out;
+};
+S.docPathHtml = function (b, opts) {
+  const o = opts || {}, L = S.docPath(b), ic = { done: '<path d="M5 12.5l4.2 4.2L19 7"/>', wait: '<circle cx="12" cy="12" r="3.2"/>', later: '' };
+  const done = L.filter(x => x.state === 'done').length;
+  return `<div class="card dpath"><div class="dp-head"><h2>${t('pT')}</h2><span class="dp-count">${done} / ${L.length}</span></div><p class="sub">${t(o.client ? 'pSubC' : 'pSubA')}</p><ol>${L.map(x => {
+    const note = x.state === 'done' ? (x.key === 'pCos' ? t('pCosDone').replace('{n}', x.n) : x.when ? t('pDoneOn').replace('{d}', S.fdate(String(x.when).slice(0, 10))) : t('pDoneOk'))
+      : x.state === 'wait' ? (x.key === 'pCos' ? t('pCosWait').replace('{n}', x.pend) : t(o.client ? 'pWaitC' : 'pWaitA')) : t(x.when);
+    const act = o.act ? o.act(x) : '';
+    return `<li class="dp-${x.state}"><span class="dp-dot" aria-hidden="true"><svg viewBox="0 0 24 24">${ic[x.state]}</svg></span><div><b>${t(x.key)}</b><small>${note}</small>${act}</div></li>`; }).join('')}</ol></div>`;
+};
+S.skeleton = (rows = 3) => `<div class="wrap skel-wrap" aria-busy="true"><span class="sr" role="status">${t('loading')}</span><div class="skel skel-title"></div>${Array.from({ length: rows }, () => '<div class="skel skel-card"><div class="skel-line w60"></div><div class="skel-line w90"></div><div class="skel-line w40"></div></div>').join('')}</div>`;
+
+const ua = navigator.userAgent, isIOS = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1), isAnd = /Android/.test(ua);
+const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const get = k => { try { return localStorage.getItem(k); } catch (_) { return null; } }, set = (k, v) => { try { localStorage.setItem(k, v); } catch (_) {} };
+const SHARE = '<svg class="in-share" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M8 7l4-4 4 4M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/></svg>';
+S.canInstall = () => (isIOS || isAnd) && !standalone();
+S.installSheet = function (who, force) {
+  if (!S.canInstall() || document.querySelector('.insheet')) return false;
+  const key = 'cplus-inst-' + who, st = get(key);
+  if (!force && st && (st === 'never' || Date.now() - +st < 7 * 864e5)) return false;
+  const can = isAnd && window.PWAKit && PWAKit.canPrompt && PWAKit.canPrompt();
+  const steps = isIOS ? [`${t('inIos1')} ${SHARE} ${t('inIos1b')}`, t('inIos2'), t('inIos3')] : [t('inAnd1'), t('inAnd2'), t('inAnd3')];
+  const el = document.createElement('div'); el.className = 'insheet'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-labelledby', 'in-t');
+  el.innerHTML = `<div class="in-box"><img src="icon-180.png" alt="" width="56" height="56"><h2 id="in-t">${t('inT')}</h2><p>${t(who === 'admin' ? (isIOS ? 'inSAdmin' : 'inS') : 'inSClient')}</p>
+    ${can ? '' : `<ol>${steps.map(x => `<li>${x}</li>`).join('')}</ol>`}
+    <div class="in-acts">${can ? `<button class="primary" data-in="install">${t('inInstall')}</button>` : `<button class="primary" data-in="done">${t('inDone')}</button>`}<button class="btn2" data-in="later">${t('inLater')}</button></div></div>`;
+  const close = v => { if (v) set(key, v); el.remove(); document.removeEventListener('keydown', esc); };
+  const esc = e => { if (e.key === 'Escape') close(String(Date.now())); };
+  el.addEventListener('click', e => {
+    const b = e.target.closest('[data-in]'); if (!b && e.target !== el) return;
+    const a = b ? b.dataset.in : 'later';
+    if (a === 'install') { const pb = document.querySelector('[data-pwa-install]') || Object.assign(document.createElement('button'), { hidden: true }); pb.setAttribute('data-pwa-install', ''); if (!pb.isConnected) document.body.appendChild(pb); pb.click(); return close('never'); }
+    close(a === 'done' ? 'never' : String(Date.now()));
+  });
+  document.addEventListener('keydown', esc);
+  document.body.appendChild(el); setTimeout(() => { const f = el.querySelector('.primary'); f && f.focus(); }, 50);
+  return true;
+};
+S.installCardOk = who => S.canInstall() && get('cplus-inst-' + who) !== 'never';
+S.installCardHide = who => set('cplus-inst-' + who, 'never');
 })();

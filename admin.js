@@ -179,7 +179,7 @@ function home() {
   ${B.length ? `<div class="filters" role="group" aria-label="${t('status')}">${['all', ...STATUSES].map(s => `<button data-pf="${s}" class="${pfilter === s ? 'on' : ''}" aria-pressed="${pfilter === s}">${s === 'all' ? t('all') : t('st_' + s)} <span class="cnt">${s === 'all' ? AP.length : count(s)}</span></button>`).join('')}</div>` : ''}
   ${B.length && contractors().length ? `<div class="filters" role="group" aria-label="${t('assignedTo')}">${[['all', t('everyone')], ...contractors().map(m => [m.user_id, m.name]), ['none', t('unassigned')]].map(([v, l]) => `<button data-af="${v}" class="${afilter === v ? 'on' : ''}" aria-pressed="${afilter === v}">${esc(l)} <span class="cnt">${AP.filter(b => v === 'all' || (v === 'none' ? !b.project.assigned_to : b.project.assigned_to === v)).length}</span></button>`).join('')}</div>` : ''}
   ${pushPrompt()}
-  ${showInstall() ? `<div class="card" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><img src="icon-180.png" alt="" width="48" height="48" style="border-radius:11px"><div style="flex:1 1 220px"><b>${t('installT')}</b><p class="sub" style="margin:2px 0 0">${t('installS')}</p></div><button class="btn2" data-hideinstall>${t('hide')}</button></div>` : ''}
+  ${false && showInstall() ? `<div class="card" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><img src="icon-180.png" alt="" width="48" height="48" style="border-radius:11px"><div style="flex:1 1 220px"><b>${t('installT')}</b><p class="sub" style="margin:2px 0 0">${t('installS')}</p></div><button class="btn2" data-hideinstall>${t('hide')}</button></div>` : ''}
   ${B.length ? `<section class="card sum"><div class="sts">${stat(t('receivable'), sum('bal'))}${stat(t('profit'), sum('profit'), sum('profit') < 0 ? 'neg' : 'pos')}</div><div class="lns">${line(t('contracts'), sum('tot'))}${line(t('collected'), sum('paid'))}${line(t('spent'), sum('spent'))}</div>
   ${showShare() ? (() => { const sh = cs.map(shareOf), tot = k => sh.reduce((x, y) => x + y[k], 0); return shareFold({ s: tot('s'), earned: tot('earned'), pending: tot('pending'), after: tot('after') }, 'share-home'); })() : ''}</section>` : ''}
   ${(() => { const n = B.filter(b => rvOf(b.project) === 'review').length; return n ? `<button class="card rvbanner" data-hv="review"><b>${t(n === 1 ? 'nReview1' : 'nReview').replace('{n}', n)}</b><span>${t('reviewBtn')} →</span></button>` : ''; })()}
@@ -274,11 +274,11 @@ function leadsView() {
 }
 function project() {
   const u = unseen(cur), p = cur.project;
-  const tabs = staff() ? Object.assign({ dash: cDash, cost: cCost }, isRecv(p) ? { review: cReview } : {}, { team: cTeam }, isAdmin() ? { history: cHistory } : {}, { project: cProj, estimate: cEst, money: cMoney, pays: cPays, invoices: cInvoices, changes: cChanges, photos: cPhotos, checks: cChecks, logs: cLogs, progress: cProgress, materials: cMats, docs: cDocs, messages: cMsgs })
+  const tabs = staff() ? Object.assign({ dash: cDash, cost: cCost }, isRecv(p) ? { review: cReview } : {}, { team: cTeam }, isAdmin() ? { history: cHistory } : {}, { project: cProj, estimate: cEst, money: cMoney, pays: cPays, invoices: cPays, changes: cChanges, photos: cPhotos, checks: cChecks, logs: cLogs, progress: cProgress, materials: cMats, docs: cDocs, messages: cMsgs })
     : { progress: cProgress, photos: cPhotos, checks: cChecks, logs: cLogs, materials: cMats, hours: cHours, team: cTeam, messages: cMsgs, info: cInfo };
-  const TN = { invoices: 'invoicesTab', photos: 'photosTab', checks: 'checksTab', logs: 'logsTab', review: 'review', cost: 'costTab', team: 'teamTab', hours: 'hoursTab', history: 'history' };
+  const TN = { pays: 'cobrosTab', invoices: 'cobrosTab', photos: 'photosTab', checks: 'checksTab', logs: 'logsTab', review: 'review', cost: 'costTab', team: 'teamTab', hours: 'hoursTab', history: 'history' };
   if (!tabs[ctab]) ctab = Object.keys(tabs)[0];
-  const GR = staff() ? [['g_sum', ['dash', 'cost', 'review', 'history']], ['g_money', ['estimate', 'money', 'pays', 'invoices', 'changes']], ['g_work', ['progress', 'photos', 'checks', 'logs', 'materials']], ['g_team', ['team']], ['g_client', ['project', 'docs', 'messages']]]
+  const GR = staff() ? [['g_sum', ['dash', 'cost', 'review', 'history']], ['g_money', ['estimate', 'money', 'pays', 'changes']], ['g_work', ['progress', 'photos', 'checks', 'logs', 'materials']], ['g_team', ['team']], ['g_client', ['project', 'docs', 'messages']]]
     : [['g_work', ['progress', 'photos', 'checks', 'logs', 'materials', 'hours']], ['g_team', ['team']], ['g_client', ['messages']], ['info', ['info']]];
   const groups = GR.map(([g, ks]) => [g, ks.filter(k => tabs[k])]).filter(([, ks]) => ks.length);
   const curG = groups.find(([, ks]) => ks.includes(ctab)) || groups[0];
@@ -291,12 +291,10 @@ function project() {
   <div class="pclient"><b>${esc(p.client_name || '·')}</b>${p.client_phone ? `<a href="tel:+${S.intl(p.client_phone)}">${esc(p.client_phone)}</a>` : ''}${p.address ? `<span>${esc(p.address)}</span>` : ''}</div>
   ${clockCard(cur)}${tabs[ctab]()}</div></main>`;
   return topbar() + nav + `
-  <main class="ed"><div class="wrap"><div class="phead"><label class="sr" for="ptitle-top">${t('ptitle')}</label><input id="ptitle-top" class="titleinp" data-t="projects" data-id="${p.id}" data-f="title" value="${esc(p.title)}" placeholder="${t('ptitleEx')}" maxlength="200">
-  <label class="stlab"><span class="sr">${t('status')}</span><select class="stsel2 st-${stOf(p)}" data-t="projects" data-id="${p.id}" data-f="status">${STATUSES.map(s => `<option value="${s}"${stOf(p) === s ? ' selected' : ''}>${t('st_' + s)}</option>`).join('')}</select></label></div>
-  <div class="pclient"><b>${esc(p.client_name || '·')}</b>${p.client_phone ? `<a href="tel:+${S.intl(p.client_phone)}">${esc(p.client_phone)}</a>` : ''}${p.client_email ? `<a href="mailto:${esc(p.client_email)}">${esc(p.client_email)}</a>` : ''}${p.address ? `<span>${esc(p.address)}</span>` : ''}<button class="btn2 editbtn" data-ctab="project" data-focus="client_name"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4"/></svg>${t('editClient')}</button></div>
+  <main class="ed"><div class="wrap">${pHeadStaff(p)}
   ${rvOf(p) !== 'approved' && ctab !== 'review' ? `<button class="card rvbanner rv-${rvOf(p)}" data-ctab="review"><b>${t('rv_' + rvOf(p))}${p.source_company ? ' · ' + esc(p.source_company) : ''}</b><span>${t('reviewBtn')} →</span></button>` : ''}
   ${ctab === 'project' ? crewCard(p) : ''}
-  ${rvOf(p) === 'approved' && ctab === 'project' ? shareBar(p) : ''}${tabs[ctab]()}</div></main>`;
+  ${rvOf(p) === 'approved' && ctab === 'project' ? shareBar(p) + groupRow(p) : ''}${tabs[ctab]()}</div></main>`;
 }
 function buyForm() {
   return `<div class="card"><div class="secthead" style="margin:0"><h2 style="margin-inline-end:auto">${t('logBuy')}</h2><button class="primary cam" type="button" data-scan="${cur.project.id}">${camIco}${t('scanReceipt')}</button></div><form class="form" id="buyf" style="margin-top:12px">
@@ -336,13 +334,13 @@ function cDash() {
 const expSorted = () => cur.expenses.slice().sort((a, b) => String(b.spent_on).localeCompare(String(a.spent_on)));
 function cMoney() {
   const c = S.calc(cur);
-  return approvalsCard(cur) + buyForm() + `<div class="card"><h2>${t('budget')}</h2><p class="sub">${money(c.spent)} ${t('of')} ${money(c.bud)} · ${t('left')}: <b>${money(c.left)}</b></p>
+  return approvalsCard(cur) + buyForm2() + `<div class="card"><h2>${t('budget')}</h2><p class="sub">${money(c.spent)} ${t('of')} ${money(c.bud)} · ${t('left')}: <b>${money(c.left)}</b></p>
   ${sorted('budget').map(b => `<div class="row r-bud">${fld('budget', b, 'category', 'text', 'ct')}${fld('budget', b, 'amount', 'number', 'am')}<span class="spent">${money(c.byCat(b.id))}</span>${del('budget', b.id)}</div>`).join('')}<button class="add" data-add="budget">${t('addCat')}</button></div>
   <div class="card"><h2>${t('expLog')}</h2><p class="sub">${cur.expenses.length} · ${money(c.spent)}</p>
   ${expSorted().map(e => `<div class="row r-exp2">${fld('expenses', e, 'spent_on', 'date', 'dt')}${fld('expenses', e, 'description', 'text', 'ds')}${sel('expenses', e, 'budget_id', budOpts(), 'cs')}${sel('expenses', { ...e, tax_cat: e.tax_cat || 'materials' }, 'tax_cat', taxOpts(), 'tc')}${fld('expenses', e, 'vendor', 'text', 'st')}${fld('expenses', e, 'amount', 'number', 'am')}${e.receipt ? `<button class="btn2 rc" data-rcv="${esc(e.receipt)}">${t('viewReceipt')}</button>` : `<button class="btn2 rc" data-rc="${e.id}">${t('addReceipt')}</button>`}${del('expenses', e.id)}</div>`).join('') || `<p class="sub">${t('none')}</p>`}</div>`;
 }
 const sorted = tb => cur[tb].slice().sort((a, b) => (a.sort || 0) - (b.sort || 0));
-function cPays() {
+function cPaysOld() {
   const c = S.calc(cur);
   return `<div class="kpis">${kpi(t('contract'), c.tot)}${kpi(t('collected'), c.paid, 'pos')}${kpi(t('receivable'), c.bal)}</div>` + payForm() +
   `<div class="card"><h2>${t('schedule')}</h2><p class="sub">${t('msHint')} ${t('scheduleTotal')}: <b>${money(c.msTotal)}</b> · ${t('contract')}: <b>${money(c.tot)}</b></p>
@@ -389,7 +387,7 @@ function cDocs() {
   const es = S.L === 'es';
   const main = hasContract ? `<button class="primary" data-mkdoc="completion">${t('mkCompletion')}</button>` : `<button class="primary" data-mkdoc="contract">${t('mkContract')}</button>`;
   const more = (hasContract ? `<button data-mkdoc="contract">${t('mkContract')}</button>` : `<button data-mkdoc="completion">${t('mkCompletion')}</button>`);
-  return `<div class="card"><div class="top2"><h2>${t('docs')}</h2><label class="dlang"><span class="sr">${t('docLang')}</span><select id="doclang" aria-label="${t('docLang')}">${[['es', 'Español'], ['en', 'English']].map(([v, l]) => `<option value="${v}"${lang === v ? ' selected' : ''}>${l}</option>`).join('')}</select></label></div>
+  return S.docPathHtml(cur, { act: x => x.doc && x.state === 'wait' && (x.key === 'pCon' || x.key === 'pDone') ? `<button class="btn2 dp-btn" data-upsigned="${x.doc.id}">${t('upSignedPdf')}</button>` : x.doc && x.state === 'done' && x.doc.file ? `<button class="btn2 dp-btn" data-dlsigned="${x.doc.id}">${t('dlSigned')}</button>` : '' }) + `<div class="card"><div class="top2"><h2>${t('docs')}</h2><label class="dlang"><span class="sr">${t('docLang')}</span><select id="doclang" aria-label="${t('docLang')}">${[['es', 'Español'], ['en', 'English']].map(([v, l]) => `<option value="${v}"${lang === v ? ' selected' : ''}>${l}</option>`).join('')}</select></label></div>
   <p class="sub">${t('docsHint')}</p>
   ${miss.length ? `<a class="warnrow" href="#cdata"><b>${t('missingFor')}:</b> ${miss.join(', ')} <span aria-hidden="true">→</span></a>` : ''}
   <div class="acts docacts">${main}<button class="btn2" data-doc="estimate">${t('dlEstimate')}</button>${menu((es ? 'Más' : 'More') + ' ▾', more, 'r')}</div>
@@ -453,7 +451,7 @@ function render() {
   const a = document.activeElement, ds = (a && a.dataset) || {};
   const key = ds.f ? `[data-t="${ds.t}"][data-id="${ds.id}"][data-f="${ds.f}"]` : ds.del ? `[data-del="${ds.del}"]` : (a && a.id ? '#' + a.id : null);
   const y = scrollY;
-  app.innerHTML = view === 'setup' ? setup() : view === 'login' ? login() : view === 'first' ? first() : view === 'noaccess' ? noAccess() : view === 'home' ? home() : view === 'project' ? project() : `<div class="center"><p>${t('loading')}</p></div>`;
+  app.innerHTML = view === 'setup' ? setup() : view === 'login' ? login() : view === 'first' ? first() : view === 'noaccess' ? noAccess() : view === 'home' ? home() : view === 'project' ? project() : S.skeleton(3);
   document.title = 'C Plus · ' + t('contractor');
   scrollTo(0, y);
   if (key) { const n = document.querySelector(key); if (n) n.focus({ preventScroll: true }); }
@@ -949,11 +947,11 @@ function invTotals(b) {
   const billed = live.reduce((a, i) => a + (+i.amount || 0), 0), paid = live.filter(i => i.status === 'paid').reduce((a, i) => a + (+i.amount || 0), 0);
   return { c, billed, paid, open: billed - paid, left: Math.max(0, c.tot - billed) };
 }
-function cInvoices() {
+function cInvoices(emb) {
   const p = cur.project, T2 = invTotals(cur), list = invOf(cur).slice().sort((a, b) => String(b.issued_on).localeCompare(String(a.issued_on)) || String(b.number).localeCompare(String(a.number)));
   const quick = [[30, '30%'], [50, '50%']].map(([pc, l]) => [Math.round(T2.c.tot * pc / 100 * 100) / 100, `${l} ${t('invOfContract')}`]).concat(T2.left > 0 ? [[T2.left, t('invRest')]] : []);
-  return `<div class="kpis">${kpi(t('contract'), T2.c.tot)}${kpi(t('invBilled'), T2.billed, '', `${money(T2.left)} ${t('invToBill')}`)}${kpi(t('invOpen'), T2.open, T2.open > 0 ? '' : 'pos', t('invOpenS'))}</div>
-  <div class="card"><div class="secthead" style="margin:0"><h2 style="margin-inline-end:auto">${t('invoicesTab')}</h2>${invForm ? '' : `<button class="primary" data-invnew>${t('invNew')}</button>`}</div><p class="sub">${t('invSub')}</p>
+  return `${emb ? '' : `<div class="kpis">${kpi(t('contract'), T2.c.tot)}${kpi(t('invBilled'), T2.billed, '', `${money(T2.left)} ${t('invToBill')}`)}${kpi(t('invOpen'), T2.open, T2.open > 0 ? '' : 'pos', t('invOpenS'))}</div>`}
+  <div class="card" id="invcard"><div class="secthead" style="margin:0"><h2 style="margin-inline-end:auto">${t(emb ? 'invsT' : 'invoicesTab')}</h2>${invForm ? '' : `<button class="primary" data-invnew>${t('invNew')}</button>`}</div><p class="sub">${t('invSub')}</p>
   ${invForm ? `<form class="form npf" id="invf" style="margin-top:12px">
     <label class="wide">${t('invAmount')} <i>*</i><input id="iv-amt" type="number" step="any" min="0" inputmode="decimal" value="${quick.length ? quick[quick.length - 1][0] : ''}"></label>
     <div class="chips wide">${quick.map(([v, l]) => `<button type="button" class="btn2" data-invq="${v}">${esc(l)} · ${money(v)}</button>`).join('')}</div>
@@ -1679,8 +1677,8 @@ app.addEventListener('submit', async e => {
       const amount = +$('#iv-amt').value || 0; if (!amount) { $('#iv-amt').setAttribute('aria-invalid', 'true'); return $('#iv-amt').focus(); }
       { const L2 = invTotals(cur).left; if (amount > L2 + 0.5 && !confirm(t('invOverQ').replace('{a}', money(L2)))) return; }
       const issued = $('#iv-date').value || S.today(), due = new Date(Date.parse(issued) + (+$('#iv-terms').value) * 864e5).toISOString().slice(0, 10);
-      const row = await API.insert('invoices', { project_id: cur.project.id, amount, bill_to: $('#iv-to').value.trim(), bill_email: $('#iv-email').value.trim(), issued_on: issued, due_on: due, note: $('#iv-note').value.trim() });
-      (cur.invoices = cur.invoices || []).push(row); invForm = false; render(); S.toast(t('invMade').replace('{n}', row.number)); return;
+      const row = await API.insert('invoices', { project_id: cur.project.id, amount, bill_to: $('#iv-to').value.trim(), bill_email: $('#iv-email').value.trim(), issued_on: issued, due_on: due, note: $('#iv-note').value.trim(), milestone_id: invMs || null });
+      (cur.invoices = cur.invoices || []).push(row); invForm = false; invMs = null; render(); S.toast(t('invMade').replace('{n}', row.number)); return;
     }
     if (id === 'taskf') {
       const title = $('#tk-title').value.trim(); if (!title) return $('#tk-title').focus();
@@ -1722,6 +1720,7 @@ app.addEventListener('click', async e => {
     if (d.esvoid) { if (!confirm(t('esVoidQ'))) return; await esAct('void', d.esvoid); return; }
     if ('esstat' in d) { esignSt = { state: 'checking' }; render(); await loadEsign(true); S.toast(esReady() ? t('esReady') : esignSt.state === 'consent' ? t('esNeedConsent') : esignSt.state === 'setup' ? t('esStillMissing') : t('error') + ': ' + (esignSt.error || '')); return; }
     if ('invnew' in d) { invForm = true; render(); $('#iv-amt')?.focus(); return; }
+    if ('invcancel' in d) invMs = null;
     if ('invcancel' in d) { invForm = false; render(); return; }
     if (d.invq) { const n = $('#iv-amt'); if (n) n.value = d.invq; return; }
     if (d.invpdf) { await invoicePdf(cur.invoices.find(x => x.id === d.invpdf)); return; }
@@ -1733,8 +1732,8 @@ app.addEventListener('click', async e => {
     }
     if (d.invpaid) {
       const i = cur.invoices.find(x => x.id === d.invpaid);
-      const pay = await API.insert('payments', { project_id: cur.project.id, paid_on: S.today(), amount: +i.amount, note: `${t('invoice')} ${i.number}${i.note ? ' · ' + i.note : ''}` });
-      cur.payments.push(pay); Object.assign(i, await API.update('invoices', i.id, { status: 'paid', paid_on: S.today(), payment_id: pay.id })); render(); S.toast(t('invPaidToast')); return;
+      const pay = await API.insert('payments', { project_id: cur.project.id, milestone_id: i.milestone_id || null, paid_on: S.today(), amount: +i.amount, note: `${t('invoice')} ${i.number}${i.note ? ' · ' + i.note : ''}` });
+      cur.payments.push(pay); receiptFile(pay).then(f => f && API.update('payments', pay.id, { receipt_file: f }).then(u => { Object.assign(pay, u); render(); })).catch(er => console.error(er)); Object.assign(i, await API.update('invoices', i.id, { status: 'paid', paid_on: S.today(), payment_id: pay.id })); render(); S.toast(t('invPaidToast')); return;
     }
     if (d.invvoid) { if (!confirm(t('invVoidQ'))) return; const i = cur.invoices.find(x => x.id === d.invvoid); Object.assign(i, await API.update('invoices', i.id, { status: 'void' })); render(); return; }
     if (d.invdel) { await API.remove('invoices', d.invdel); cur.invoices = cur.invoices.filter(x => x.id !== d.invdel); render(); return; }
@@ -2803,11 +2802,11 @@ function loadPinMine() { API.pinStatus().then(a => { pinMine = new Set(a); if (v
 /* ---- quick actions and voice ---- */
 const QA = {
   photo: { tab: 'progress', sel: '#nu', w: ['foto', 'fotos', 'imagen', 'avance', 'avances', 'actualiz', 'photo', 'picture', 'pic', 'update', 'progress'] },
-  expense: { tab: 'money', sel: '#xe-desc', staff: 1, w: ['gasto', 'gastos', 'gaste', 'recibo', 'recibos', 'compre', 'expense', 'receipt', 'spent', 'bought'] },
+  expense: { tab: 'money', sel: '[data-scan]', staff: 1, w: ['gasto', 'gastos', 'gaste', 'recibo', 'recibos', 'compre', 'expense', 'receipt', 'spent', 'bought'] },
   done: { tab: 'progress', sel: '.r-step', w: ['termin', 'listo', 'lista', 'complet', 'paso', 'pasos', 'etapa', 'acab', 'finish', 'done', 'complete', 'step'] },
   change: { tab: 'changes', sel: '[data-add=change_orders]', staff: 1, w: ['cambio', 'cambios', 'extra', 'adicional', 'change', 'changes'] },
-  pay: { tab: 'pays', sel: '#xp-amt', staff: 1, w: ['pago', 'pagos', 'cobr', 'abono', 'anticipo', 'deposit', 'payment', 'paid', 'pay', 'collect'] },
-  invoice: { tab: 'invoices', sel: '#iv-amt', staff: 1, w: ['factura', 'facturas', 'invoice', 'bill'] },
+  pay: { tab: 'pays', sel: '@paysheet', staff: 1, w: ['pago', 'pagos', 'cobr', 'abono', 'anticipo', 'deposit', 'payment', 'paid', 'pay', 'collect'] },
+  invoice: { tab: 'pays', sel: '@invoice', staff: 1, w: ['factura', 'facturas', 'invoice', 'bill'] },
   mats: { tab: 'materials', sel: '.r-mat2', w: ['material', 'materiales', 'materials', 'comprar', 'shopping'] },
   hours: { tab: 'hours', sel: '#hr-h', crew: 1, w: ['hora', 'horas', 'hours', 'hour', 'tiempo', 'time'] },
   log: { tab: 'logs', sel: '#lg-work', w: ['reporte', 'diario', 'bitacora', 'report', 'daily', 'log'] },
@@ -2868,6 +2867,8 @@ function qaPick(action, list) {
 }
 function qaFocus(sel) {
   if (!sel) return;
+  if (sel === '@paysheet') return setTimeout(() => { const m = S.calc(cur).ms.find(z => z.st === 'next' || z.st === 'partial'); paySheet(m ? m.id : null); }, 160);
+  if (sel === '@invoice') return setTimeout(() => { invForm = true; render(); qaFocus('#iv-amt'); }, 60);
   setTimeout(() => {
     let el = document.querySelector(sel); if (!el) return;
     if (sel === '.r-step') el = [...document.querySelectorAll('.r-step')].find(r => !(r.querySelector('input[type=checkbox]') || {}).checked) || el;
@@ -2934,6 +2935,7 @@ function moreSheet() {
   <div class="qacts"><button class="btn2" data-qclose>${t('close2')}</button></div>`, t('bnMoreT'));
 }
 function v13After() {
+  if (view === 'home' && me && !instTried && S.installSheet) { instTried = true; setTimeout(() => { if (view === 'home' && !document.querySelector('.qsheet,.cmdk')) S.installSheet('admin'); }, 1800); }
   if (view === 'home' || view === 'project') { const h = bnav(); if (h) app.insertAdjacentHTML('beforeend', h); document.body.classList.toggle('hasbnav', !!h); } else document.body.classList.remove('hasbnav');
   if (PIN_ON && !pinAsked && me && (view === 'home' || view === 'project')) { pinAsked = true; loadPinMine(); }
 }
@@ -2966,6 +2968,175 @@ document.addEventListener('keydown', e => {
   if (!sh && view === 'login' && loginMode === 'pin') { e.preventDefault(); pinPress(k); }
 });
 
+/* ---------- v14: getting paid by stage, short project header, scan-first expenses, document path, same client, install guide ---------- */
+S.addText({
+  cobrosTab: 'Cobros', stageN: 'Etapa {n}', paidOf: 'Pagado {a} de {b}', stillDue: 'Falta {a}', paidFull: 'Pagado completo', logPayBtn: 'Registrar pago', logOtherPay: 'Registrar otro pago',
+  invoiceBtn: 'Factura', invForStage: 'Crear factura', payAll: 'Todo', half: 'Mitad', whereGoes: '¿A dónde va el dinero?', spEst: 'Como el estimado ({p}% material)', spMat: 'Todo material', spLab: 'Todo mano de obra', spCustom: 'Yo lo separo',
+  noSplit: 'Sin separar', willBeFull: 'Con esto la etapa queda pagada completa.', willBePart: 'Pago parcial: quedará {a} pendiente en esta etapa.', savePay: 'Guardar pago', savingPay: 'Guardando…', payOk: 'Pago guardado', payOkRcpt: 'Pago guardado con su recibo',
+  receiptBtn: 'Recibo', noMs: 'Todavía no hay calendario de pagos. Agrega las etapas (por ejemplo: anticipo, a mitad de obra, al terminar).', msEditBtn: 'Editar etapas', doneEdit: 'Listo', optional: 'Opcional', mat2: 'Material', lab2: 'Mano de obra',
+  invsT: 'Facturas', receiptT: 'RECIBO DE PAGO', contactBtn: 'Contactar', callBtn: 'Llamar', textBtn: 'Mensaje', mapsBtn: 'Cómo llegar', buyManual: 'Anotar a mano', buyScanS: 'Toma una foto de la factura y la app llena los datos por ti.',
+  grpT: 'Mismo cliente', grpS: 'Une este proyecto con otro del mismo cliente. Con cualquiera de sus links, el cliente ve todos sus proyectos en una sola página.', grpNone: 'Solo este proyecto', grpWith: 'El cliente también ve: {x}', grpPick: 'Unir con…', nProj: '{n} proyectos'
+}, {
+  cobrosTab: 'Payments', stageN: 'Stage {n}', paidOf: 'Paid {a} of {b}', stillDue: '{a} left', paidFull: 'Paid in full', logPayBtn: 'Log payment', logOtherPay: 'Log another payment',
+  invoiceBtn: 'Invoice', invForStage: 'Create invoice', payAll: 'All', half: 'Half', whereGoes: 'Where does the money go?', spEst: 'Like the estimate ({p}% materials)', spMat: 'All materials', spLab: 'All labor', spCustom: 'I will split it',
+  noSplit: 'Not split', willBeFull: 'This pays the stage in full.', willBePart: 'Partial payment: {a} will still be due on this stage.', savePay: 'Save payment', savingPay: 'Saving…', payOk: 'Payment saved', payOkRcpt: 'Payment saved with its receipt',
+  receiptBtn: 'Receipt', noMs: 'There is no payment schedule yet. Add the stages (for example: deposit, halfway, at the end).', msEditBtn: 'Edit stages', doneEdit: 'Done', optional: 'Optional', mat2: 'Materials', lab2: 'Labor',
+  invsT: 'Invoices', receiptT: 'PAYMENT RECEIPT', contactBtn: 'Contact', callBtn: 'Call', textBtn: 'Text', mapsBtn: 'Directions', buyManual: 'Type it in', buyScanS: 'Take a photo of the receipt and the app fills in the details for you.',
+  grpT: 'Same client', grpS: 'Link this project with another one for the same client. With any of their links, the client sees all their projects on one page.', grpNone: 'Only this project', grpWith: 'The client also sees: {x}', grpPick: 'Link with…', nProj: '{n} projects'
+});
+
+/* ---- 1. getting paid: colored stage cards, a payment sheet, partial payments, saved receipts, invoices in the same place ---- */
+let msEdit = false, invMs = null;
+const PAYM = ['Zelle', 'Efectivo', 'Cheque', 'Transferencia', 'Tarjeta', 'Otro'], PAYM_EN = { Efectivo: 'Cash', Cheque: 'Check', Transferencia: 'Bank transfer', Tarjeta: 'Card', Otro: 'Other' };
+const payM = m => S.L === 'en' ? (PAYM_EN[m] || m) : m;
+const paySorted = () => cur.payments.slice().sort((a, b) => String(a.paid_on).localeCompare(String(b.paid_on)) || String(a.created_at || '').localeCompare(String(b.created_at || '')));
+function estMix() { let lab = 0, mat = 0; (cur.items || []).forEach(i => { const v = (+i.qty || 0) * (+i.price || 0); if (i.kind === 'lab') lab += v; else mat += v; }); return lab + mat > 0 ? mat / (lab + mat) : 0.5; }
+const MSICO = { paid: '<path d="m6 12 4 4 8-9"/>', partial: '<path d="M12 4a8 8 0 1 0 8 8h-8z"/>', next: '<path d="M12 7v5l3 2"/><circle cx="12" cy="12" r="8"/>', later: '<circle cx="12" cy="12" r="8"/>' };
+function cPays() {
+  const c = S.calc(cur), pays = paySorted(), pct = c.tot > 0 ? Math.min(100, Math.round(c.paid / c.tot * 100)) : 0;
+  const matIn = pays.reduce((a, x) => a + (+x.material_amount || 0), 0), labIn = pays.reduce((a, x) => a + (+x.labor_amount || 0), 0), noSplit = Math.max(0, c.paid - matIn - labIn);
+  const invFor = m => invOf(cur).find(i => i.milestone_id === m.id && i.status !== 'void');
+  const card = (m, i) => { const iv = invFor(m);
+    return `<div class="mscard st-${m.st}"><div class="msc-top"><span class="msc-ico" aria-hidden="true"><svg viewBox="0 0 24 24">${MSICO[m.st]}</svg></span><div class="msc-t"><b>${esc(m.label || t('stageN').replace('{n}', i + 1))}</b><span class="msc-pill">${t('ms_' + m.st)}</span></div><span class="msc-amt">${m0(m.amount)}</span></div>
+    ${m.st === 'partial' ? `<div class="msc-bar" role="img" aria-label="${Math.round(m.covered / m.amount * 100)}%"><i style="width:${Math.round(m.covered / m.amount * 100)}%"></i></div><p class="msc-line">${t('paidOf').replace('{a}', m0(m.covered)).replace('{b}', m0(m.amount))} · <b>${t('stillDue').replace('{a}', m0(m.left))}</b></p>` : ''}
+    ${m.st === 'paid' ? `<p class="msc-line">${t('paidFull')}</p>` : ''}
+    ${m.pays.length ? `<p class="msc-pays">${m.pays.map(x => `${fdate(x.paid_on)} · ${m0(x.amount)}${x.method ? ' · ' + esc(payM(x.method)) : ''}`).join('<br>')}</p>` : ''}
+    ${iv ? `<div class="msc-inv">${invPill(iv)}<span>${esc(iv.number)} · ${m0(iv.amount)}</span><button class="btn2 sm" data-invpdf="${iv.id}">PDF</button>${iv.status === 'draft' || iv.status === 'sent' ? `<button class="btn2 sm" data-invsend="${iv.id}">${iv.status === 'sent' ? t('invResend') : t('invSend')}</button>` : ''}</div>` : ''}
+    ${m.st !== 'paid' ? `<div class="msc-acts"><button class="${m.st === 'next' || m.st === 'partial' ? 'primary' : 'btn2'}" data-paysheet="${m.id}">${t('logPayBtn')}</button>${iv ? '' : `<button class="btn2" data-invms="${m.id}">${t('invForStage')}</button>`}</div>` : ''}</div>`; };
+  return `<section class="paysum card"><div class="ps-row"><div><small>${t('collected')}</small><b class="ps-in">${m0(c.paid)}</b></div><div class="ps-r"><small>${t('receivable')}</small><b class="ps-due">${m0(c.bal)}</b></div></div>
+    <div class="ps-bar" role="img" aria-label="${pct}% ${t('collected')}"><i style="width:${pct}%"></i></div><p class="ps-of">${pct}% ${t('of')} ${m0(c.tot)}</p>
+    ${c.paid ? `<div class="ps-split"><span class="sw-mat"></span>${t('mat2')} <b>${m0(matIn)}</b><span class="sw-lab"></span>${t('lab2')} <b>${m0(labIn)}</b>${noSplit > 0.5 ? `<span class="sw-no"></span>${t('noSplit')} <b>${m0(noSplit)}</b>` : ''}</div>` : ''}</section>
+  <div class="card"><div class="cardhead"><h2>${t('schedule')}</h2><button class="btn2 sm" data-msedit aria-pressed="${msEdit}">${msEdit ? t('doneEdit') : t('msEditBtn')}</button></div>
+    ${msEdit ? `<p class="sub">${t('msHint')} ${t('scheduleTotal')}: <b>${money(c.msTotal)}</b> · ${t('contract')}: <b>${money(c.tot)}</b></p>${c.ms.map(m => `<div class="row r-ms">${fld('milestones', m, 'label', 'text', 'lb2')}${fld('milestones', m, 'amount', 'number', 'am')}<span></span>${del('milestones', m.id)}</div>`).join('')}<button class="add" data-add="milestones">${t('addMs')}</button>`
+      : c.ms.length ? `<div class="mslist">${c.ms.map(card).join('')}</div>` : `<p class="sub">${t('noMs')}</p><button class="add" data-msedit>${t('addMs')}</button>`}
+    ${!msEdit ? `<button class="btn2 wide" data-paysheet="">${t('logOtherPay')}</button>` : ''}</div>
+  ${cInvoices(true)}
+  <div class="card"><h2>${t('history')}</h2>${pays.slice().reverse().map(x => `<div class="payrow2"><div class="pr-main"><b>${m0(x.amount)}</b><small>${fdate(x.paid_on)}${x.method ? ' · ' + esc(payM(x.method)) : ''}${x.milestone_id ? ' · ' + esc((c.ms.find(m => m.id === x.milestone_id) || {}).label || '') : ''}</small>${(+x.material_amount || +x.labor_amount) ? `<small class="pr-split"><span class="sw-mat"></span>${m0(x.material_amount)} <span class="sw-lab"></span>${m0(x.labor_amount)}</small>` : ''}${x.note ? `<small>${esc(x.note)}</small>` : ''}</div>
+    <div class="pr-acts">${x.receipt_file ? `<button class="btn2 sm" data-rcptfile="${esc(x.receipt_file)}">${t('receiptBtn')}</button>` : `<button class="btn2 sm" data-rcpt="${x.id}">${t('receiptBtn')}</button>`}${del('payments', x.id)}</div></div>`).join('') || `<p class="sub">${t('none')}</p>`}</div>`;
+}
+function paySheet(msId) {
+  const c = S.calc(cur), m = c.ms.find(x => x.id === msId) || null, due = m ? m.left : Math.max(0, c.bal), mix = estMix();
+  const chip = (name, v, lab, on) => `<label class="chipr"><input type="radio" name="${name}" value="${esc(v)}"${on ? ' checked' : ''}><span>${lab}</span></label>`;
+  const el = openSheet(`<form id="psf" class="psheet"><h2>${t('logPayBtn')}</h2><p class="sub">${m ? esc(m.label) + ' · ' : ''}${t('stillDue').replace('{a}', m0(due))}</p>
+    <label class="ps-amtl">${t('amt')}<span class="ps-amtw"><span aria-hidden="true">$</span><input id="ps-amt" type="number" inputmode="decimal" step="any" min="0" value="${due > 0 ? Math.round(due * 100) / 100 : ''}"></span></label>
+    ${due > 0 ? `<div class="chips"><button type="button" class="chipb" data-psamt="${Math.round(due * 100) / 100}">${t('payAll')} ${m0(due)}</button><button type="button" class="chipb" data-psamt="${Math.round(due / 2 * 100) / 100}">${t('half')} ${m0(due / 2)}</button></div>` : ''}
+    <p class="ps-st" id="ps-st" aria-live="polite"></p>
+    <fieldset><legend>${t('payMethod')}</legend><div class="chips">${PAYM.map((x, i) => chip('ps-m', x, payM(x), i === 0)).join('')}</div></fieldset>
+    <fieldset><legend>${t('whereGoes')}</legend><div class="chips">${chip('ps-sp', 'est', t('spEst').replace('{p}', Math.round(mix * 100)), 1)}${chip('ps-sp', 'mat', t('spMat'))}${chip('ps-sp', 'lab', t('spLab'))}${chip('ps-sp', 'custom', t('spCustom'))}</div>
+      <div class="ps-cust grid2" id="ps-cust" hidden><label>${t('mat2')}<input id="ps-mat" type="number" inputmode="decimal" step="any" min="0"></label><label>${t('lab2')}<input id="ps-lab" type="number" inputmode="decimal" step="any" min="0"></label></div>
+      <p class="ps-splitp" id="ps-splitp"></p></fieldset>
+    <div class="grid2"><label>${t('date')}<input id="ps-date" type="date" value="${S.today()}"></label><label>${t('note')}<input id="ps-note" type="text" placeholder="${t('optional')}"></label></div>
+    <div class="qacts"><button class="btn2" type="button" data-qclose>${t('cancel')}</button><button class="primary" type="submit">${t('savePay')}</button></div></form>`, t('logPayBtn'));
+  const $e = q => el.querySelector(q), amt = () => Math.max(0, +$e('#ps-amt').value || 0), spv = () => (el.querySelector('[name=ps-sp]:checked') || {}).value;
+  const split = () => { const v = spv(), a = amt();
+    if (v === 'mat') return [a, 0]; if (v === 'lab') return [0, a];
+    if (v === 'custom') { const mt = Math.min(a, Math.max(0, +$e('#ps-mat').value || 0)); return [mt, Math.round((a - mt) * 100) / 100]; }
+    const mt = Math.round(a * mix * 100) / 100; return [mt, Math.round((a - mt) * 100) / 100]; };
+  const upd = () => { const a = amt(), [mt, lb] = split();
+    $e('#ps-st').className = 'ps-st ' + (a <= 0 ? '' : a >= due - 0.005 ? 'ok' : 'part');
+    $e('#ps-st').textContent = a <= 0 || !m ? '' : a >= due - 0.005 ? t('willBeFull') : t('willBePart').replace('{a}', m0(due - a));
+    $e('#ps-cust').hidden = spv() !== 'custom';
+    if (!$e('#ps-cust').hidden && document.activeElement !== $e('#ps-lab')) $e('#ps-lab').value = lb || '';
+    $e('#ps-splitp').innerHTML = a > 0 ? `<span class="sw-mat"></span>${t('mat2')} <b>${m0(mt)}</b> <span class="sw-lab"></span>${t('lab2')} <b>${m0(lb)}</b>` : ''; };
+  el.addEventListener('input', e => { if (e.target.id === 'ps-lab') $e('#ps-mat').value = Math.max(0, Math.round((amt() - (+e.target.value || 0)) * 100) / 100); upd(); });
+  el.addEventListener('change', upd);
+  el.addEventListener('click', e => { const b = e.target.closest('[data-psamt]'); if (b) { $e('#ps-amt').value = b.dataset.psamt; upd(); } });
+  $e('#psf').addEventListener('submit', async e => {
+    e.preventDefault(); const a = amt(); if (!a) return $e('#ps-amt').focus();
+    const btn = $e('#psf .primary'); if (btn.disabled) return; btn.disabled = true; btn.setAttribute('aria-busy', 'true'); btn.textContent = t('savingPay');
+    const [mt, lb] = split();
+    try {
+      const row = await API.insert('payments', { project_id: cur.project.id, milestone_id: m ? m.id : null, amount: a, paid_on: $e('#ps-date').value || S.today(), method: (el.querySelector('[name=ps-m]:checked') || {}).value || '', material_amount: mt, labor_amount: lb, note: $e('#ps-note').value.trim() });
+      cur.payments.push(row); closeSheet(); render();
+      try { const file = await receiptFile(row); if (file) { Object.assign(row, await API.update('payments', row.id, { receipt_file: file })); render(); } S.toast(t('payOkRcpt')); }
+      catch (er) { console.error(er); S.toast(t('payOk')); }
+    } catch (er) { console.error(er); btn.disabled = false; btn.removeAttribute('aria-busy'); btn.textContent = t('savePay'); S.toast(t('error')); }
+  });
+  upd(); setTimeout(() => $e('#ps-amt').focus(), 60);
+}
+/* one-page receipt in the C Plus brand; partial payments say what is still due on the stage */
+async function receiptPdf(x, b = cur) {
+  const jsPDF = window.jspdf && window.jspdf.jsPDF; if (!jsPDF) return null; const K = S.pdfKit; await K.ready();
+  const p = b.project, c = S.calc(b), es = S.L !== 'en', ps = b.payments.slice().sort((q, r) => String(q.paid_on).localeCompare(String(r.paid_on)));
+  const i = ps.findIndex(y => y.id === x.id), upTo = ps.slice(0, i + 1).reduce((a, y) => a + (+y.amount || 0), 0), m = c.ms.find(z => z.id === x.milestone_id);
+  const L = es ? { no: 'Número', date: 'Fecha', from: 'Recibido de', proj: 'Proyecto', desc: 'Concepto', amt: 'Monto', method: 'Forma de pago', stage: 'Etapa', stageLeft: 'Falta en esta etapa', contract: 'Total del contrato', paid: 'Pagado a la fecha', left: 'Saldo pendiente', total: 'MONTO RECIBIDO', thanks: 'Gracias por su pago.' }
+    : { no: 'Number', date: 'Date', from: 'Received from', proj: 'Project', desc: 'Description', amt: 'Amount', method: 'Payment method', stage: 'Stage', stageLeft: 'Still due on this stage', contract: 'Contract total', paid: 'Paid to date', left: 'Balance due', total: 'AMOUNT RECEIVED', thanks: 'Thank you for your payment.' };
+  const cl = v => String(v ?? '').normalize('NFC').replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/[–—]/g, '-');
+  const d = K.doc(), PW = 612, MX = 48, no = `R-${String(p.id).slice(0, 4).toUpperCase()}-${i + 1}`; let y;
+  K.header(d, { mx: MX, tagline: es ? 'CONSTRUCCIÓN Y REMODELACIÓN' : 'CONSTRUCTION & REMODELING', right: [cl(settings.legal_name || settings.company || 'C Plus LLC'), cl(settings.address), cl([settings.phone, settings.email].filter(Boolean).join(' · '))] });
+  d.heading(); d.setFontSize(26); d.setTextColor(...K.C.ink); d.text(es ? 'RECIBO DE PAGO' : 'PAYMENT RECEIPT', MX, 160);
+  d.setFillColor(...K.C.soft); d.roundedRect(PW - MX - 170, 132, 170, 38, 4, 4, 'F'); d.setFont('helvetica', 'bold'); d.setFontSize(7.5); d.setTextColor(...K.C.cuT); d.text(L.no.toUpperCase(), PW - MX - 158, 147);
+  d.heading(); d.setFontSize(15); d.setTextColor(...K.C.ink); d.text(no, PW - MX - 158, 163);
+  y = 204;
+  const pair = (px, k, v) => { d.setFont('helvetica', 'bold'); d.setFontSize(8); d.setTextColor(...K.C.cuT); d.text(k.toUpperCase(), px, y); d.setFont('helvetica', 'normal'); d.setFontSize(11); d.setTextColor(23, 23, 26); d.text(d.splitTextToSize(cl(v || '-'), 240), px, y + 15); };
+  pair(MX, L.from, p.client_name); pair(330, L.date, fdate(x.paid_on)); pair(450, L.method, payM(x.method || '') || '-');
+  y += 52; pair(MX, L.proj, [p.title, p.address].filter(Boolean).join('\n')); if (m) pair(330, L.stage, m.label);
+  y += 62; d.setFillColor(...K.C.dk); d.rect(MX, y, PW - 2 * MX, 24, 'F');
+  d.setFont('helvetica', 'bold'); d.setFontSize(9); d.setTextColor(...K.C.cu); d.text(L.desc.toUpperCase(), MX + 10, y + 16); d.text(L.amt.toUpperCase(), PW - MX - 10, y + 16, { align: 'right' });
+  y += 44; d.setFont('helvetica', 'normal'); d.setFontSize(11); d.setTextColor(23, 23, 26);
+  const desc = d.splitTextToSize(cl([m && m.label, x.note].filter(Boolean).join(' · ') || p.title), 360); d.text(desc, MX + 10, y); d.text(money(x.amount), PW - MX - 10, y, { align: 'right' });
+  y += 16 * desc.length + 14; d.setDrawColor(226, 222, 216); d.line(MX, y, PW - MX, y); y += 26;
+  const rows = [[L.contract, money(c.tot)], [L.paid, money(upTo)], [L.left, money(Math.max(0, c.tot - upTo))]];
+  if (m && m.left > 0.5 && x.milestone_id) rows.push([L.stageLeft, money(m.left)]);
+  d.setFontSize(10); rows.forEach(([k, v]) => { d.setTextColor(110, 106, 100); d.text(k, PW - MX - 220, y); d.setTextColor(23, 23, 26); d.text(v, PW - MX - 10, y, { align: 'right' }); y += 17; });
+  y += 8; K.total(d, L.total, money(x.amount), PW - MX, y - 4, 250);
+  y += 70; d.setTextColor(110, 106, 100); d.setFont('helvetica', 'normal'); d.setFontSize(10); d.text(L.thanks, MX, y);
+  K.footer(d, cl(`${settings.legal_name || settings.company || 'C Plus LLC'}${settings.license_no ? ' · DOPL ' + settings.license_no : ''}`), { mx: MX, lang: es ? 'es' : 'en' });
+  return { doc: d, file: `recibo-${no}.pdf`, no };
+}
+async function receiptFile(x) {
+  const r = await receiptPdf(x); if (!r) return null;
+  return API.upload('docs', `${cur.project.id}/recibo-${r.no}-${Date.now().toString(36)}.pdf`, new Blob([r.doc.output('blob')], { type: 'application/pdf' }));
+}
+
+/* ---- 2. short header: title and status on one line, client name and one Contact menu ---- */
+function pHeadStaff(p) {
+  const tel = p.client_phone ? '+' + S.intl(p.client_phone) : '', maps = p.address ? 'https://maps.google.com/?q=' + encodeURIComponent(p.address) : '';
+  const items = `${tel ? `<a href="tel:${tel}">${t('callBtn')} · ${esc(p.client_phone)}</a><a href="sms:${tel}">${t('textBtn')}</a>` : ''}${p.client_email ? `<a href="mailto:${esc(p.client_email)}">${esc(p.client_email)}</a>` : ''}${maps ? `<a href="${maps}" target="_blank" rel="noopener">${t('mapsBtn')}</a>` : ''}<button data-ctab="project" data-focus="client_name">${t('editClient')}</button>`;
+  return `<div class="phead"><label class="sr" for="ptitle-top">${t('ptitle')}</label><input id="ptitle-top" class="titleinp" data-t="projects" data-id="${p.id}" data-f="title" value="${esc(p.title)}" placeholder="${t('ptitleEx')}" maxlength="200">
+  <label class="stlab"><span class="sr">${t('status')}</span><select class="stsel2 st-${stOf(p)}" data-t="projects" data-id="${p.id}" data-f="status">${STATUSES.map(s => `<option value="${s}"${stOf(p) === s ? ' selected' : ''}>${t('st_' + s)}</option>`).join('')}</select></label></div>
+  <div class="pclient pc2"><b>${esc(p.client_name || '·')}</b>${p.address ? `<span class="pcaddr">${esc(p.address)}</span>` : ''}${menu(`${t('contactBtn')} ▾`, items, 'r pcmenu')}</div>`;
+}
+
+/* ---- 3. expenses: the receipt photo first, typing second ---- */
+function buyForm2() {
+  return `<div class="card buy2"><h2>${t('logBuy')}</h2><p class="sub">${t('buyScanS')}</p>
+  <button class="primary cam big" type="button" data-scan="${cur.project.id}">${camIco}${t('scanReceipt')}</button>
+  <details class="fold buyman"${fo('buyman')}><summary><span>${t('buyManual')}</span></summary>${buyForm().replace(/^<div class="card">[\s\S]*?<form/, '<form').replace(/<\/div>\s*$/, '')}</details></div>`;
+}
+
+/* ---- 5. same client: link projects so the client sees them on one page ---- */
+function groupRow(p) {
+  const others = B.map(b => b.project).filter(q => q.id !== p.id && rvOf(q) !== 'rejected');
+  if (!others.length) return '';
+  const mates = p.client_group ? others.filter(q => q.client_group === p.client_group) : [], cands = others.filter(q => !mates.includes(q));
+  const nm = q => esc((q.client_name ? q.client_name.replace(/\s*\(.*\)\s*$/, '') + ' · ' : '') + (q.title || t('project')));
+  return `<div class="grp"><b>${t('grpT')}</b><small class="sub" style="display:block">${t('grpS')}</small>
+  <select data-grp="${p.id}" aria-label="${t('grpT')}"><option value="">${mates.length ? t('grpNone') : t('grpPick')}</option>${mates.length ? `<option value="keep" selected>${esc(t('grpWith').replace('{x}', mates.map(q => q.title).join(', ')))}</option>` : ''}${cands.sort((a, b) => (b.client_name === p.client_name) - (a.client_name === p.client_name)).map(q => `<option value="${q.id}">${nm(q)}</option>`).join('')}</select></div>`;
+}
+app.addEventListener('change', async e => {
+  const n = e.target; if (!n.dataset || !n.dataset.grp) return;
+  const me2 = B.find(b => b.project.id === n.dataset.grp).project, v = n.value; if (v === 'keep') return;
+  try {
+    if (!v) { await API.update('projects', me2.id, { client_group: null }); me2.client_group = null; }
+    else { const other = B.find(b => b.project.id === v).project, g = other.client_group || me2.client_group || (crypto.randomUUID ? crypto.randomUUID() : other.id);
+      await Promise.all([API.update('projects', me2.id, { client_group: g }), API.update('projects', other.id, { client_group: g })]); me2.client_group = g; other.client_group = g; }
+    S.toast(t('saved') + ' ✓'); render();
+  } catch (er) { console.error(er); S.toast(t('error')); }
+});
+
+/* the buttons above, before the main click handler */
+document.addEventListener('click', e => {
+  const x = e.target.closest('[data-paysheet],[data-msedit],[data-invms],[data-rcpt],[data-rcptfile]'); if (!x || !cur) return;
+  const d = x.dataset; e.preventDefault(); e.stopPropagation();
+  if (d.paysheet !== undefined) return paySheet(d.paysheet || null);
+  if ('msedit' in d) { msEdit = !msEdit; return render(); }
+  if (d.invms) { const m = S.calc(cur).ms.find(z => z.id === d.invms); invMs = d.invms; invForm = true; render(); setTimeout(() => { const a = $('#iv-amt'); if (a) { a.value = Math.round(m.left * 100) / 100; const nt = $('#iv-note'); if (nt && !nt.value) nt.value = m.label || ''; a.scrollIntoView({ block: 'center' }); a.focus({ preventScroll: true }); } }, 60); return; }
+  if (d.rcptfile) { const w = window.open('', '_blank'); API.signUrl('docs', d.rcptfile).then(u => { if (w) { w.opener = null; w.location = u; } else location.href = u; }).catch(() => { w && w.close(); S.toast(t('error')); }); return; }
+  if (d.rcpt) { const p = cur.payments.find(y => y.id === d.rcpt); receiptPdf(p).then(r => r && r.doc.save(r.file)).catch(er => { console.error(er); S.toast(t('error')); }); }
+}, true);
+
+let instTried = false;
 /* ---------- start ---------- */
 (async function boot() {
   if (!API.ready) { view = 'setup'; return render(); }
