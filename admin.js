@@ -61,7 +61,7 @@ const fail = e => { console.error(e); S.toast(/fetch|network/i.test(e.message ||
 
 /* ---------- screens ---------- */
 function setup() { return `<div class="lock"><div class="box">${S.MARK('l')}<h1>${t('setupT')}</h1><p>${t('setupS')}</p></div></div>`; }
-function login() {
+function loginEmail() {
   return `<div class="lock"><form class="box" id="loginf">${S.MARK('l')}<h1>${t('loginT')}</h1><p>${t('loginS')}</p>
   <button type="button" class="gbtn" data-google><svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.7 13.3l7.9 6.1C12.5 13.6 17.8 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.2 5.3-4.6 6.9l7.4 5.7c4.3-4 6.9-9.9 6.9-17.1z"/><path fill="#FBBC05" d="M10.6 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.1C1 16.6 0 20.2 0 24s1 7.4 2.7 10.7l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.4-5.7c-2.1 1.4-4.8 2.3-8.5 2.3-6.2 0-11.5-4.1-13.4-9.8l-7.9 6.1C6.6 42.6 14.6 48 24 48z"/></svg><span>${t('gLogin')}</span></button>
   <div class="orline"><span>${t('orEmail')}</span></div>
@@ -69,6 +69,7 @@ function login() {
   <input id="pw" type="password" autocomplete="current-password" placeholder="${t('password')}" aria-label="${t('password')}" style="letter-spacing:0;font-size:17px;text-align:start">
   <div class="err" role="alert">${esc(err)}</div><button class="primary" type="submit"${busy ? ' disabled' : ''}>${busy ? t('loading') : t('login')}</button>
   ${new URLSearchParams(location.search).has('first') ? `<p style="margin-top:14px"><button type="button" class="btn2" data-first>${t('firstLink')}</button></p>` : ''}
+  <button type="button" class="back" data-loginmode="pin">${t('usePin')}</button>
   <p class="legal" style="margin-top:14px;font-size:13px;opacity:.75"><a href="${S.L === 'en' ? 'privacy.html' : 'privacidad.html'}" target="_blank" rel="noopener">${t('privacyLink')}</a> · <a href="${S.L === 'en' ? 'terms.html' : 'terminos.html'}" target="_blank" rel="noopener">${t('termsLink')}</a></p>
   <div style="margin-top:16px">${S.langSeg()}</div></form></div>`;
 }
@@ -88,7 +89,7 @@ const topbar = () => S.header(`${staff() ? topTools() : ''}<span id="netst" clas
 function homeContractor() {
   const today = S.today(), lim = new Date(Date.now() + 14 * 864e5).toISOString().slice(0, 10);
   const up = B.flatMap(b => b.steps.filter(s => !s.done && s.due_date && s.due_date <= lim).map(s => ({ ...s, pt: b.project.title, late: s.due_date < today }))).sort((a, b) => a.due_date.localeCompare(b.due_date));
-  return topbar() + `<main><div class="wrap"><div class="secthead"><h1>${t('myProjects')}</h1></div>${clockBanner()}${pushPrompt()}${crewHomeExtra()}
+  return topbar() + `<main><div class="wrap"><div class="secthead"><h1>${t('myProjects')}</h1></div>${clockBanner()}${quickCard()}${pushPrompt()}${crewHomeExtra()}
   <div class="plist">${B.length ? B.map(b => { const c = S.calc(b), u = unseen(b) + msgUnread(b), nx = b.steps.slice().sort((x, y) => (x.sort || 0) - (y.sort || 0)).find(s => !s.done); return `<button class="pcard" data-open="${b.project.id}">${u ? `<span class="badge">${u}</span>` : ''}
     <span class="who2">${esc(b.project.client_name || '·')}</span><h3>${esc(b.project.title || t('project'))}</h3><span class="pill st-${stOf(b.project)}">${t('st_' + stOf(b.project))}</span>
     <div class="bar"><i style="width:${c.pct}%"></i></div><small class="sub">${c.pct}% ${t('done')}</small>
@@ -101,7 +102,8 @@ function homeContractor() {
 function accountCard() {
   return `<form class="card" id="pwf"><h2>${t('myAccount')}</h2><p class="sub">${esc(me.email || '')} · ${t('role_' + me.role)}</p>
   <label>${t('newPw')}<input id="npw" type="password" autocomplete="new-password" minlength="8" style="display:block;width:100%;margin-top:6px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);min-height:44px;font-size:16px"></label>
-  <button class="btn2" type="submit" style="margin-top:10px">${t('changePw')}</button></form>`;
+  <button class="btn2" type="submit" style="margin-top:10px">${t('changePw')}</button>
+  <div class="pinrow"><div><b>${t('pinMine')}</b><small class="sub">${pinMine && pinMine.has(me.user_id) ? '✓ ' + t('pinHas') : t('pinMineS')}</small></div><button class="btn2" type="button" data-mypin>${pinMine && pinMine.has(me.user_id) ? t('pinChange') : t('pinAskBtn')}</button></div></form>`;
 }
 function teamCard() {
   const inp = 'style="display:block;width:100%;margin-top:6px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);min-height:44px;font-size:16px"';
@@ -110,7 +112,7 @@ function teamCard() {
   return `<div class="card"><h2>${t('team')}</h2><p class="sub">${t('teamSub')}</p>
   ${team.map(m => `<div class="row trow"><div><b>${esc(m.name)}</b>${m.user_id === me.user_id ? ` <small class="sub">(${t('you')})</small>` : ''}<br><small class="sub">${esc(m.email)}</small></div>
     ${m.user_id === me.user_id ? `<span class="pill">${t('role_' + m.role)}</span>` : `<select data-setrole="${m.user_id}" aria-label="${t('roleL')}">${roles.map(r => `<option value="${r}"${m.role === r ? ' selected' : ''}>${t('role_' + r)}</option>`).join('')}</select>`}
-    <button class="btn2" data-resetpw="${m.user_id}">${t('resetPw')}</button>${m.user_id === me.user_id ? '<span></span>' : `<button class="btn2 danger" data-rmm="${m.user_id}">${t('removeM')}</button>`}</div>`).join('')}
+    <button class="btn2" data-resetpw="${m.user_id}">${t('resetPw')}</button><button class="btn2" data-setpin="${m.user_id}">${pinMine && pinMine.has(m.user_id) ? t('pinChange') : t('pinSet')}</button>${m.user_id === me.user_id ? '<span></span>' : `<button class="btn2 danger" data-rmm="${m.user_id}">${t('removeM')}</button>`}</div>`).join('')}
   ${lc ? `<div class="card" style="border-color:var(--cu);margin-top:14px"><b>${t('sendCreds')}</b><pre style="white-space:pre-wrap;font:inherit;margin:8px 0">${esc(msg)}</pre><div class="acts"><button class="primary" data-copylink="${esc(msg)}">${t('copy')}</button><a class="btn2" href="https://wa.me/?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">WhatsApp</a><button class="btn2" data-hidecreds>${t('done2')}</button></div></div>` : ''}
   <form id="teamf" style="margin-top:16px"><h3 style="margin:0 0 8px">${t('addMember')}</h3><div class="grid2">
   <label>${t('memberName')}<input id="tm-name" maxlength="80" ${inp}></label><label>${t('email')}<input id="tm-email" type="email" autocapitalize="off" maxlength="160" ${inp}></label>
@@ -173,6 +175,7 @@ function home() {
   <div class="secthead"><h1>${t('projects')}</h1>${creating ? '' : `<button class="primary" data-newp>${t('newProject')}</button>`}</div>
   ${homeTools()}${recv ? recvForm() : ''}
   ${creating ? newForm() : ''}
+  ${!isAdmin() ? quickCard() : ''}
   ${B.length ? `<div class="filters" role="group" aria-label="${t('status')}">${['all', ...STATUSES].map(s => `<button data-pf="${s}" class="${pfilter === s ? 'on' : ''}" aria-pressed="${pfilter === s}">${s === 'all' ? t('all') : t('st_' + s)} <span class="cnt">${s === 'all' ? AP.length : count(s)}</span></button>`).join('')}</div>` : ''}
   ${B.length && contractors().length ? `<div class="filters" role="group" aria-label="${t('assignedTo')}">${[['all', t('everyone')], ...contractors().map(m => [m.user_id, m.name]), ['none', t('unassigned')]].map(([v, l]) => `<button data-af="${v}" class="${afilter === v ? 'on' : ''}" aria-pressed="${afilter === v}">${esc(l)} <span class="cnt">${AP.filter(b => v === 'all' || (v === 'none' ? !b.project.assigned_to : b.project.assigned_to === v)).length}</span></button>`).join('')}</div>` : ''}
   ${pushPrompt()}
@@ -460,6 +463,7 @@ function render() {
   paintNet();
   v8After();
   v11After();
+  v13After();
 }
 
 /* ---------- data ---------- */
@@ -619,7 +623,7 @@ app.addEventListener('click', async e => {
       const m = team.find(x => x.user_id === d.rmm); if (!m || !confirm(t('removeConfirm').replace('{n}', m.name))) return;
       await API.teamFn('remove', { user_id: d.rmm }); await loadAll(); render();
     }
-    else if ('logout' in d) { await API.signOut(); B = []; cur = null; me = null; team = []; taxRows = null; hview = 'projects'; view = 'login'; render(); }
+    else if ('logout' in d) { await API.signOut(); pinAsked = false; pinMine = null; loginMode = 'pin'; pinBuf = ''; B = []; cur = null; me = null; team = []; taxRows = null; hview = 'projects'; view = 'login'; render(); }
     else if ('hideinstall' in d) { try { localStorage.setItem('cplus-noinstall', '1'); } catch (_) {} render(); }
     else if (d.leadst) { const [id, st] = d.leadst.split(':'); const l = leads.find(x => x.id === id); Object.assign(l, await API.update('leads', id, { status: st, next_follow_up: null })); render(); }
     else if (d.lf) { lstage = d.lf; S.vt(() => render()); }
@@ -1096,6 +1100,7 @@ function dashView() {
   const tbl = `<details class="dtable"><summary>${t('dTable')}</summary><table><thead><tr><th>${t('month')}</th><th>${t('dCollected')}</th><th>${t('dSpent')}</th><th>${t('dNet')}</th></tr></thead><tbody>${d.months.map(m => `<tr><td>${mshort(m.m)} ${m.y}</td><td>${money(m.rev)}</td><td>${money(m.exp)}</td><td class="${m.rev - m.exp < 0 ? 'neg' : ''}">${money(m.rev - m.exp)}</td></tr>`).join('')}</tbody></table></details>`;
   const attn = approvalsCard() + (att.length ? `<div class="card alerts"><h2>${t('dAttention')}</h2>${att.join('')}</div>` : '');
   return `<div class="ckhead">${greet()}<div class="filters dper" role="group" aria-label="${t('dPeriod')}">${per.map(([k, l]) => `<button data-dper="${k}" class="${dper === k ? 'on' : ''}" aria-pressed="${dper === k}">${l}</button>`).join('')}</div></div>
+  ${quickCard()}
   ${kpiCards(d)}
   <div class="cgrid">
   <div class="card ckc cf"><h2>${t('cfT')}</h2><p class="sub">${t('cfS')}</p>${cashFlow()}</div>
@@ -2656,6 +2661,304 @@ addEventListener('keydown', e => {
 app.addEventListener('click', e => {
   const c = e.target.closest('[data-cmdk]'); if (c) { e.preventDefault(); return cmdkOpen(); }
   const n = e.target.closest('[data-qn]'); if (n) { e.preventDefault(); const m = n.closest('details.menu'); if (m) m.open = false; quickNew(n.dataset.qn); }
+});
+
+/* ---------- v13: PIN keypad, quick actions, voice and the phone bottom bar ---------- */
+S.addText({
+  pinT: 'Entra a C Plus', pinS: 'Escribe tu PIN de 6 números', pinWrong: 'Ese PIN no es. Intenta otra vez.', pinLocked: 'Demasiados intentos. Espera 15 minutos o entra con tu correo.', pinErr: 'No se pudo entrar. Revisa tu internet e intenta otra vez.',
+  pinBusy: 'Entrando…', useEmail: 'Entrar con correo o Google', usePin: 'Entrar con PIN', pinDel: 'Borrar', pinKeys: 'Teclado del PIN', pinOf: '{n} de 6 números',
+  pinNew: 'Elige tu PIN', pinNewS: '6 números que te acuerdes. Con esto entras a la app.', pinAgain: 'Escríbelo otra vez', pinAgainS: 'Para confirmar.', pinNoMatch: 'No coinciden. Empieza otra vez.',
+  pinWeak: 'Ese PIN es muy fácil de adivinar. Usa otros números.', pinTaken: 'Ese PIN ya lo usa otra persona del equipo. Elige otro.', pinSaved: 'Listo. Ya puedes entrar con tu PIN.',
+  pinFor: 'PIN para {n}', pinForS: '6 números. {n} los va a usar para entrar.', pinShowT: 'PIN de {n}', pinShowS: 'Díselo en persona o mándaselo por mensaje. No lo vas a volver a ver aquí.',
+  pinSet: 'Poner PIN', pinChange: 'Cambiar PIN', pinMine: 'PIN para entrar', pinMineS: 'Entras con 6 números en vez de correo y contraseña.', pinHas: 'Tienes PIN', pinNone: 'Sin PIN todavía',
+  pinAskT: 'Entra más fácil con un PIN', pinAskS: 'Elige 6 números y la próxima vez entras con eso, sin correo ni contraseña.', pinAskBtn: 'Crear mi PIN', done2: 'Listo', cancel2: 'Cancelar', close2: 'Cerrar', copied2: 'Copiado',
+  qaT: '¿Qué vas a hacer?', qaMic: 'Dime qué quieres hacer', qa_photo: 'Subir foto o avance', qa_expense: 'Anotar gasto o recibo', qa_done: 'Marcar trabajo terminado', qa_change: 'Agregar un cambio', qa_pay: 'Anotar un pago', qa_mats: 'Ver materiales',
+  qa_hours: 'Anotar mis horas', qa_log: 'Reporte del día', qa_msgs: 'Mandar un mensaje',
+  qaWhich: '¿De qué proyecto?', qaListen: 'Te escucho…', qaSay: 'Por ejemplo: "anotar un gasto en Lehi" o "ver los materiales de Johnson"', qaType: 'O escríbelo aquí', qaGo: 'Ir', qaNo: 'No te entendí. ¿Es alguno de estos?',
+  qaNoMic: 'Este teléfono no deja usar el micrófono aquí. Escríbelo o toca el micrófono del teclado.', qaMicOff: 'Permite el micrófono para C Plus en los ajustes del teléfono, o escríbelo aquí.', qaNoProj: 'Todavía no hay proyectos.',
+  bnHome: 'Inicio', bnTalk: 'Hablar', bnMore: 'Más', bnMoreT: 'Más opciones'
+}, {
+  pinT: 'Sign in to C Plus', pinS: 'Enter your 6-digit PIN', pinWrong: 'That PIN is not right. Try again.', pinLocked: 'Too many tries. Wait 15 minutes or sign in with your email.', pinErr: 'Could not sign in. Check your internet and try again.',
+  pinBusy: 'Signing in…', useEmail: 'Sign in with email or Google', usePin: 'Sign in with PIN', pinDel: 'Delete', pinKeys: 'PIN keypad', pinOf: '{n} of 6 digits',
+  pinNew: 'Choose your PIN', pinNewS: '6 digits you will remember. You use them to sign in.', pinAgain: 'Enter it again', pinAgainS: 'To confirm.', pinNoMatch: 'They do not match. Start again.',
+  pinWeak: 'That PIN is too easy to guess. Use other digits.', pinTaken: 'Someone else on the team already uses that PIN. Pick another.', pinSaved: 'Done. You can now sign in with your PIN.',
+  pinFor: 'PIN for {n}', pinForS: '6 digits. {n} will use them to sign in.', pinShowT: '{n}\'s PIN', pinShowS: 'Tell them in person or send it by message. You will not see it here again.',
+  pinSet: 'Set PIN', pinChange: 'Change PIN', pinMine: 'Sign-in PIN', pinMineS: 'Sign in with 6 digits instead of email and password.', pinHas: 'You have a PIN', pinNone: 'No PIN yet',
+  pinAskT: 'Sign in faster with a PIN', pinAskS: 'Choose 6 digits and next time you sign in with them, no email or password.', pinAskBtn: 'Create my PIN', done2: 'Done', cancel2: 'Cancel', close2: 'Close', copied2: 'Copied',
+  qaT: 'What do you need to do?', qaMic: 'Tell me what you need', qa_photo: 'Post a photo or update', qa_expense: 'Log an expense or receipt', qa_done: 'Mark work as done', qa_change: 'Add a change', qa_pay: 'Log a payment', qa_mats: 'See materials',
+  qa_hours: 'Log my hours', qa_log: 'Daily report', qa_msgs: 'Send a message',
+  qaWhich: 'Which project?', qaListen: 'Listening…', qaSay: 'For example: "log an expense on Lehi" or "see the Johnson materials"', qaType: 'Or type it here', qaGo: 'Go', qaNo: 'I did not get that. Is it one of these?',
+  qaNoMic: 'This phone does not allow the microphone here. Type it or tap the keyboard microphone.', qaMicOff: 'Allow the microphone for C Plus in the phone settings, or type it here.', qaNoProj: 'There are no projects yet.',
+  bnHome: 'Home', bnTalk: 'Talk', bnMore: 'More', bnMoreT: 'More options'
+});
+
+const QI = {
+  photo: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
+  expense: '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>',
+  done: '<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>',
+  change: '<path d="M12 5v14M5 12h14"/>',
+  pay: '<rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/>',
+  mats: '<path d="M3 7l9-4 9 4-9 4z"/><path d="M3 12l9 4 9-4M3 17l9 4 9-4"/>',
+  hours: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  log: '<path d="M6 3h9l4 4v14H6z"/><path d="M9 11h7M9 15h7"/>',
+  msgs: '<path d="M4 5h16v11H9l-5 4z"/>',
+  mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',
+  more: '<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>',
+  home: '<path d="M4 11 12 4l8 7v9h-5v-6H9v6H4z"/>', gear: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/>'
+};
+const svgI = k => `<svg viewBox="0 0 24 24" aria-hidden="true">${QI[k] || HVI[k] || ''}</svg>`;
+
+/* ---- bottom sheet used by the PIN, the project picker and the voice screen ---- */
+let SHEETBACK = null;
+function closeSheet() { const s = document.querySelector('.qsheet'); if (s) { s.remove(); } stopRec(); if (SHEETBACK && SHEETBACK.isConnected) SHEETBACK.focus({ preventScroll: true }); SHEETBACK = null; }
+function openSheet(html, label) {
+  const had = document.querySelector('.qsheet'); if (had) had.remove(); else SHEETBACK = document.activeElement;
+  const el = document.createElement('div'); el.className = 'qsheet'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', label);
+  el.innerHTML = `<div class="qbox">${html}</div>`;
+  el.addEventListener('mousedown', e => { if (e.target === el) closeSheet(); });
+  document.body.appendChild(el);
+  const f = el.querySelector('[autofocus], input, button:not([data-qclose])'); f && f.focus({ preventScroll: true });
+  return el;
+}
+
+/* ---- PIN keypad ---- */
+let loginMode = 'pin', pinBuf = '', pinMine = null, pinAsked = false;
+const pinDots = (n, id = 'pdots') => `<div class="pdots" id="${id}" role="img" aria-label="${t('pinOf').replace('{n}', n)}">${[0, 1, 2, 3, 4, 5].map(i => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</div>`;
+const pinKeys = attr => `<div class="pkeys" role="group" aria-label="${t('pinKeys')}">${['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', 'del'].map(k => k === '' ? '<span></span>' : k === 'del'
+  ? `<button type="button" class="pk pkdel" ${attr}="del" aria-label="${t('pinDel')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11v12H9l-6-6z"/><path d="m12 10 4 4M16 10l-4 4"/></svg></button>`
+  : `<button type="button" class="pk" ${attr}="${k}">${k}</button>`).join('')}</div>`;
+const legalBits = () => `<p class="legal" style="margin-top:14px;font-size:13px;opacity:.75"><a href="${S.L === 'en' ? 'privacy.html' : 'privacidad.html'}" target="_blank" rel="noopener">${t('privacyLink')}</a> · <a href="${S.L === 'en' ? 'terms.html' : 'terminos.html'}" target="_blank" rel="noopener">${t('termsLink')}</a></p><div style="margin-top:16px">${S.langSeg()}</div>`;
+function login() {
+  if (loginMode !== 'pin' || new URLSearchParams(location.search).has('first')) return loginEmail();
+  return `<div class="lock"><div class="box pinbox${busy ? ' wait' : ''}">${S.MARK('l')}<h1>${t('pinT')}</h1><p>${busy ? t('pinBusy') : t('pinS')}</p>
+  ${pinDots(pinBuf.length)}<div class="err" role="alert" id="pinerr">${esc(err)}</div>${pinKeys('data-pk')}
+  <button type="button" class="back" data-loginmode="email">${t('useEmail')}</button>${legalBits()}</div></div>`;
+}
+function pinPress(k) {
+  if (busy) return;
+  if (k === 'del') pinBuf = pinBuf.slice(0, -1); else if (pinBuf.length < 6) pinBuf += k;
+  const d = $('#pdots'); if (d) d.outerHTML = pinDots(pinBuf.length);
+  if (pinBuf.length === 6) pinLogin();
+}
+async function afterSignIn() {
+  await loadAll(); view = 'home'; if (isAdmin() && hview === 'projects') { hview = 'dash'; loadDash(); }
+  pushRefresh().then(() => { if (view === 'home') render(); });
+  busy = false; const h = location.hash.slice(1); if (h && B.some(b => b.project.id === h)) return openProject(h);
+  render();
+}
+async function pinLogin() {
+  busy = true; err = ''; render();
+  try { await API.pinSignIn(pinBuf); pinBuf = ''; await afterSignIn(); }
+  catch (x) {
+    if (x.noaccess) { view = 'noaccess'; busy = false; pinBuf = ''; return render(); }
+    err = x.code === 'wrong_pin' ? t('pinWrong') : x.code === 'locked' ? t('pinLocked') : t('pinErr');
+    busy = false; pinBuf = ''; view = 'login'; render();
+    const bx = $('.pinbox'); if (bx && !calm()) bx.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(-10px)' }, { transform: 'translateX(10px)' }, { transform: 'translateX(-6px)' }, { transform: 'translateX(0)' }], { duration: 320 });
+    try { navigator.vibrate && navigator.vibrate(80); } catch (_) {}
+  }
+}
+/* choose or change a PIN: for me, or (admin) for someone on the team */
+function pinSheet(uid) {
+  const mine = uid === me.user_id, m = team.find(x => x.user_id === uid) || me, nm = esc((m.name || '').split(' ')[0]);
+  const st = { step: 1, first: '', buf: '' };
+  const draw = (msg = '') => {
+    const h = st.step === 1 ? (mine ? t('pinNew') : t('pinFor').replace('{n}', nm)) : t('pinAgain');
+    const s = st.step === 1 ? (mine ? t('pinNewS') : t('pinForS').replace('{n}', nm)) : t('pinAgainS');
+    return `<h2>${h}</h2><p class="sub">${s}</p>${pinDots(st.buf.length, 'spdots')}<div class="err" role="alert">${esc(msg)}</div>${pinKeys('data-spk')}<div class="qacts"><button class="btn2" data-qclose>${t('cancel2')}</button></div>`;
+  };
+  let el = openSheet(draw(), mine ? t('pinNew') : t('pinFor').replace('{n}', nm)); el.classList.add('pinsheet');
+  const redraw = msg => { const qb = el.querySelector('.qbox'); qb.classList.remove('wait'); qb.innerHTML = draw(msg); el.querySelector('.pk').focus({ preventScroll: true }); };
+  const save = async pin => {
+    el.querySelector('.qbox').classList.add('wait');
+    try { await API.teamFn(mine ? 'set_my_pin' : 'set_pin', { user_id: uid, pin }); }
+    catch (x) { st.step = 1; st.first = ''; st.buf = ''; return redraw(x.message === 'weak' ? t('pinWeak') : x.message === 'taken' ? t('pinTaken') : t('error') + ': ' + x.message); }
+    pinMine = pinMine || new Set(); pinMine.add(uid);
+    if (mine) { closeSheet(); S.toast(t('pinSaved')); return render(); }
+    el.querySelector('.qbox').innerHTML = `<h2>${t('pinShowT').replace('{n}', nm)}</h2><p class="bigpin">${pin.split('').join(' ')}</p><p class="sub">${t('pinShowS')}</p>
+      <div class="qacts"><button class="btn2" data-copypin="${pin}">${t('copy')}</button><button class="primary" data-qclose>${t('done2')}</button></div>`;
+    el.querySelector('.primary').focus(); render();
+  };
+  el.pinKey = k => {
+    if (el.querySelector('.qbox.wait') || el.querySelector('.bigpin')) return;
+    if (k === 'del') st.buf = st.buf.slice(0, -1); else if (st.buf.length < 6) st.buf += k;
+    el.querySelector('#spdots').outerHTML = pinDots(st.buf.length, 'spdots');
+    if (st.buf.length < 6) return;
+    if (st.step === 1) { st.first = st.buf; st.buf = ''; st.step = 2; return setTimeout(() => redraw(), 120); }
+    if (st.buf !== st.first) { st.step = 1; st.first = ''; st.buf = ''; return setTimeout(() => redraw(t('pinNoMatch')), 120); }
+    save(st.buf);
+  };
+}
+const pinLater = () => { try { return !!localStorage.getItem('cplus-pinlater'); } catch (_) { return false; } };
+function pinAsk() {
+  if (!me || !pinMine || pinMine.has(me.user_id) || pinLater()) return '';
+  return `<div class="card pinask"><div><b>${t('pinAskT')}</b><p class="sub">${t('pinAskS')}</p></div><div class="acts"><button class="primary" data-mypin>${t('pinAskBtn')}</button><button class="btn2" data-pinlater>${t('notNow')}</button></div></div>`;
+}
+function loadPinMine() { API.pinStatus().then(a => { pinMine = new Set(a); if (view === 'home') render(); }).catch(() => { pinMine = null; }); }
+
+/* ---- quick actions and voice ---- */
+const QA = {
+  photo: { tab: 'progress', sel: '#nu', w: ['foto', 'fotos', 'imagen', 'avance', 'avances', 'actualiz', 'photo', 'picture', 'pic', 'update', 'progress'] },
+  expense: { tab: 'money', sel: '#xe-desc', staff: 1, w: ['gasto', 'gastos', 'gaste', 'recibo', 'recibos', 'compre', 'expense', 'receipt', 'spent', 'bought'] },
+  done: { tab: 'progress', sel: '.r-step', w: ['termin', 'listo', 'lista', 'complet', 'paso', 'pasos', 'etapa', 'acab', 'finish', 'done', 'complete', 'step'] },
+  change: { tab: 'changes', sel: '[data-add=change_orders]', staff: 1, w: ['cambio', 'cambios', 'extra', 'adicional', 'change', 'changes'] },
+  pay: { tab: 'pays', sel: '#xp-amt', staff: 1, w: ['pago', 'pagos', 'cobr', 'abono', 'anticipo', 'deposit', 'payment', 'paid', 'pay', 'collect'] },
+  invoice: { tab: 'invoices', sel: '#iv-amt', staff: 1, w: ['factura', 'facturas', 'invoice', 'bill'] },
+  mats: { tab: 'materials', sel: '.r-mat2', w: ['material', 'materiales', 'materials', 'comprar', 'shopping'] },
+  hours: { tab: 'hours', sel: '#hr-h', crew: 1, w: ['hora', 'horas', 'hours', 'hour', 'tiempo', 'time'] },
+  log: { tab: 'logs', sel: '#lg-work', w: ['reporte', 'diario', 'bitacora', 'report', 'daily', 'log'] },
+  msgs: { tab: 'messages', sel: 'textarea', w: ['mensaje', 'mensajes', 'chat', 'escrib', 'message', 'messages', 'text'] },
+  docs: { tab: 'docs', sel: '', staff: 1, w: ['contrato', 'document', 'firma', 'firmar', 'docusign', 'contract', 'sign'] },
+  est: { tab: 'estimate', sel: '', staff: 1, w: ['estimado', 'presupuesto', 'cotiz', 'precio', 'estimate', 'quote', 'price'] },
+  cost: { tab: 'cost', sel: '', staff: 1, w: ['costo', 'ganancia del proyecto', 'cost', 'margin', 'margen'] },
+  client: { tab: 'project', sel: '', staff: 1, w: ['cliente', 'telefono', 'direccion', 'correo', 'client', 'phone', 'address', 'email'] },
+  team: { tab: 'team', sel: '', w: ['equipo', 'contratista', 'asignar', 'crew', 'team', 'assign'] },
+  // without a project
+  dash: { nav: 'dash', admin: 1, w: ['resumen', 'inicio', 'tablero', 'overview', 'dashboard', 'home'] },
+  projects: { nav: 'projects', w: ['proyectos', 'trabajos', 'projects', 'jobs'] },
+  leads: { nav: 'leads', staff: 1, w: ['prospecto', 'prospectos', 'lead', 'leads', 'solicitud', 'solicitudes'] },
+  inbox: { nav: 'inbox', staff: 1, w: ['bandeja', 'inbox', 'mensajes nuevos'] },
+  review: { nav: 'review', staff: 1, w: ['revisar', 'por revisar', 'review', 'aprobar', 'approve'] },
+  taxes: { nav: 'taxes', staff: 1, w: ['impuesto', 'impuestos', 'taxes', 'tax'] },
+  crew: { nav: 'crew', staff: 1, w: ['por contratista', 'contratistas', 'contractors'] },
+  feed: { nav: 'feed', staff: 1, w: ['actividad', 'activity'] },
+  settings: { nav: 'settings', w: ['ajuste', 'ajustes', 'configur', 'pin', 'settings'] }
+};
+const qaOk = k => { const a = QA[k]; return a && !(a.staff && !staff()) && !(a.crew && staff()) && !(a.admin && !isAdmin()); };
+const qaTiles = () => (staff() ? ['photo', 'expense', 'done', 'change', 'pay', 'mats'] : ['photo', 'done', 'hours', 'log', 'mats', 'msgs']).filter(qaOk);
+const qn = s => (s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9ñ ]+/g, ' ').replace(/\s+/g, ' ').trim();
+const QSTOP = new Set(['para', 'proyecto', 'project', 'casa', 'home', 'cliente', 'nuevo', 'familia', 'family', 'with', 'from', 'that', 'this', 'esta', 'este']);
+const qaList = () => { const a = B.filter(b => (!staff() || rvOf(b.project) === 'approved') && stOf(b.project) !== 'done'); return a.length ? a : B; };
+function qParse(text) {
+  const n = ' ' + qn(text) + ' ';
+  let best = null;
+  for (const [k, a] of Object.entries(QA)) if (qaOk(k)) for (const w of a.w) { const i = n.indexOf(' ' + w); if (i >= 0 && (!best || i < best.i || (i === best.i && w.length > best.l))) best = { k, i, l: w.length }; }
+  let proj = null, ps = 0;
+  for (const b of B) {
+    const toks = qn([b.project.client_name, b.project.title, b.project.address].join(' ')).split(' ').filter(x => x.length >= 4 && !QSTOP.has(x) && !/^\d+$/.test(x));
+    const sc = new Set(toks.filter(x => n.includes(' ' + x))).size;
+    if (sc > ps) { ps = sc; proj = b; }
+  }
+  let step = null;
+  if (proj && best && best.k === 'done') step = proj.steps.find(s => !s.done && qn(s.title).split(' ').some(x => x.length >= 5 && n.includes(' ' + x)));
+  return { action: best && best.k, proj, step };
+}
+function qaGo(action, proj, step) {
+  const a = QA[action]; if (!a) return;
+  if (a.nav) { closeSheet(); cur = null; view = 'home'; hview = a.nav; if (a.nav === 'dash') loadDash(); try { history.replaceState(null, '', location.pathname); } catch (_) {} render(); return scrollTo(0, 0); }
+  const list = qaList();
+  if (!proj) {
+    if (!list.length) { closeSheet(); return S.toast(t('qaNoProj')); }
+    if (list.length === 1) proj = list[0]; else return qaPick(action, list);
+  }
+  closeSheet();
+  try { localStorage.setItem('cplus-qa-last', proj.project.id); } catch (_) {}
+  ctab = a.tab; openProject(proj.project.id);
+  qaFocus(step ? `[data-id="${step.id}"]` : a.sel);
+}
+function qaPick(action, list) {
+  const last = (() => { try { return localStorage.getItem('cplus-qa-last'); } catch (_) { return null; } })();
+  list = list.slice().sort((x, y) => (y.project.id === last) - (x.project.id === last));
+  const el = openSheet(`<h2>${t('qaWhich')}</h2><p class="sub">${esc(t('qa_' + action) || '')}</p><div class="qpick">${list.map(b => `<button data-qp="${b.project.id}"><b>${esc(b.project.title || t('project'))}</b><small>${esc([b.project.client_name, b.project.address].filter(Boolean).join(' · '))}</small></button>`).join('')}</div><div class="qacts"><button class="btn2" data-qclose>${t('cancel2')}</button></div>`, t('qaWhich'));
+  el.addEventListener('click', e => { const b = e.target.closest('[data-qp]'); if (b) qaGo(action, list.find(x => x.project.id === b.dataset.qp)); });
+}
+function qaFocus(sel) {
+  if (!sel) return;
+  setTimeout(() => {
+    let el = document.querySelector(sel); if (!el) return;
+    if (sel === '.r-step') el = [...document.querySelectorAll('.r-step')].find(r => !(r.querySelector('input[type=checkbox]') || {}).checked) || el;
+    if (sel === '.r-mat2') el = el.closest('.card') || el;
+    if (sel.startsWith('[data-id=')) el = el.closest('.row') || el;
+    el.scrollIntoView({ block: 'center', behavior: calm() ? 'auto' : 'smooth' });
+    const box = el.closest('.row,.card') || el; box.classList.remove('qhit'); void box.offsetWidth; box.classList.add('qhit');
+    if (/^(INPUT|TEXTAREA)$/.test(el.tagName)) el.focus({ preventScroll: true });
+  }, 160);
+}
+let rec = null;
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+function stopRec() { if (rec) { try { rec.abort(); } catch (_) {} rec = null; } }
+function qaVoice() {
+  const el = openSheet(`<div class="qmic" aria-hidden="true">${svgI('mic')}</div><h2 id="qv-h">${SR ? t('qaListen') : t('qaMic')}</h2><p id="qv-said" class="qsaid" aria-live="polite">${t('qaSay')}</p>
+    <form id="qv-f" class="qtype"><label class="sr" for="qv-in">${t('qaType')}</label><input id="qv-in" type="text" enterkeyhint="go" autocomplete="off" placeholder="${t('qaType')}"><button class="primary" type="submit">${t('qaGo')}</button></form>
+    <div id="qv-sug"></div><div class="qacts"><button class="btn2" data-qclose>${t('cancel2')}</button></div>`, t('qaMic'));
+  const said = el.querySelector('#qv-said'), inp = el.querySelector('#qv-in');
+  const handle = text => {
+    const r = qParse(text);
+    if (r.action) return qaGo(r.action, r.proj, r.step);
+    if (r.proj) { closeSheet(); ctab = 'dash'; return openProject(r.proj.project.id); }
+    el.querySelector('#qv-h').textContent = t('qaNo');
+    el.querySelector('#qv-sug').innerHTML = `<div class="qa-grid qa-sm">${qaTiles().slice(0, 4).map(k => `<button data-qa="${k}">${svgI(k)}<span>${t('qa_' + k)}</span></button>`).join('')}</div>`;
+  };
+  el.querySelector('#qv-f').addEventListener('submit', e => { e.preventDefault(); stopRec(); if (inp.value.trim()) handle(inp.value); });
+  el.addEventListener('click', e => { const b = e.target.closest('[data-qa]'); if (b) qaGo(b.dataset.qa); });
+  if (!SR) { said.textContent = t('qaNoMic'); inp.focus(); return; }
+  try {
+    rec = new SR(); rec.lang = S.L === 'en' ? 'en-US' : 'es-US'; rec.interimResults = true; rec.maxAlternatives = 1;
+    let final = '';
+    rec.onresult = ev => { let txt = ''; for (const r of ev.results) { txt += r[0].transcript; if (r.isFinal) final = txt; } said.textContent = '"' + txt + '"'; };
+    rec.onerror = ev => { said.textContent = ev.error === 'not-allowed' || ev.error === 'service-not-allowed' ? t('qaMicOff') : t('qaNoMic'); const m = el.querySelector('.qmic'); m && m.classList.remove('on'); inp.focus(); };
+    rec.onend = () => { const m = el.querySelector('.qmic'); m && m.classList.remove('on'); if (final && document.body.contains(el)) handle(final); rec = null; };
+    rec.start(); el.querySelector('.qmic').classList.add('on');
+  } catch (_) { said.textContent = t('qaNoMic'); inp.focus(); }
+}
+function quickCard() {
+  if (!B.length || creating) return pinAsk();
+  return pinAsk() + `<section class="card qa" aria-labelledby="qa-h"><h2 id="qa-h">${t('qaT')}</h2>
+  <div class="qa-grid">${qaTiles().map(k => `<button data-qa="${k}">${svgI(k)}<span>${t('qa_' + k)}</span></button>`).join('')}</div>
+  <button class="micbtn" data-qvoice>${svgI('mic')}<span>${t('qaMic')}</span></button></section>`;
+}
+
+/* ---- phone bottom bar: four places and the microphone in the middle ---- */
+function bnavItems() {
+  const nr = B.filter(b => rvOf(b.project) === 'review').length, lc = leadCounts();
+  const all = staff() ? [...(isAdmin() ? [['dash', t('bnHome')]] : []), ['projects', t('hv_projects')], ['inbox', t('hv_inbox'), allUnread()], ['review', t('hv_review'), nr], ['leads', t('hv_leads'), lc.fresh + lc.due], ['crew', t('hv_crew')], ['feed', t('hv_feed')], ['taxes', t('hv_taxes')], ...(isAdmin() ? [['history', t('hv_history')]] : [])] : [['projects', t('bnHome')]];
+  return all;
+}
+function bnav() {
+  if (!(view === 'home' || view === 'project') || !me) return '';
+  const all = bnavItems(), main = all.slice(0, staff() ? 3 : 1), rest = all.slice(main.length);
+  const at = view === 'project' ? 'projects' : hview, restN = rest.reduce((a, x) => a + (x[2] || 0), 0), restOn = rest.some(x => x[0] === at) || hview === 'settings' && view === 'home';
+  const btn = ([k, l, n]) => `<button data-bn="${k}" class="${at === k ? 'on' : ''}"${at === k ? ' aria-current="page"' : ''}>${k === 'dash' ? svgI('home') : (HVI[k] ? svgI(k) : svgI('home'))}<span>${l}</span>${n ? `<em class="badge">${n}</em>` : ''}</button>`;
+  const left = staff() ? main.slice(0, 2) : main, right = staff() ? main.slice(2) : [];
+  return `<nav class="bnav" aria-label="${t('bnMoreT')}">${left.map(btn).join('')}<button class="bmic" data-qvoice aria-label="${t('qaMic')}">${svgI('mic')}<span>${t('bnTalk')}</span></button>${right.map(btn).join('')}
+  <button data-bnmore class="${restOn ? 'on' : ''}" aria-haspopup="dialog">${svgI('more')}<span>${t('bnMore')}</span>${restN ? `<em class="badge">${restN}</em>` : ''}</button></nav>`;
+}
+function moreSheet() {
+  const all = bnavItems(), rest = all.slice(staff() ? 3 : 1);
+  openSheet(`<h2>${t('bnMoreT')}</h2><div class="qmore">${rest.map(([k, l, n]) => `<button data-bn="${k}">${svgI(k)}<span>${l}</span>${n ? `<em class="badge">${n}</em>` : ''}</button>`).join('')}
+  ${staff() ? `<button data-qcmdk>${SRCH}<span>${t('cmSearch')}</span></button>` : ''}<button data-bn="settings">${svgI('gear')}<span>${t('settingsNav')}</span></button></div>
+  <div class="qacts"><button class="btn2" data-qclose>${t('close2')}</button></div>`, t('bnMoreT'));
+}
+function v13After() {
+  if (view === 'home' || view === 'project') { const h = bnav(); if (h) app.insertAdjacentHTML('beforeend', h); document.body.classList.toggle('hasbnav', !!h); } else document.body.classList.remove('hasbnav');
+  if (!pinAsked && me && (view === 'home' || view === 'project')) { pinAsked = true; loadPinMine(); }
+}
+
+/* one listener, first in line, for everything above */
+document.addEventListener('click', e => {
+  const x = e.target.closest('[data-pk],[data-spk],[data-loginmode],[data-qa],[data-qvoice],[data-qclose],[data-bn],[data-bnmore],[data-mypin],[data-setpin],[data-pinlater],[data-copypin],[data-qcmdk]');
+  if (!x) return;
+  const d = x.dataset; e.preventDefault(); e.stopPropagation();
+  if (d.pk) return pinPress(d.pk);
+  if (d.spk) { const s = x.closest('.qsheet'); return s && s.pinKey && s.pinKey(d.spk); }
+  if (d.loginmode) { loginMode = d.loginmode; err = ''; pinBuf = ''; render(); const f = $(loginMode === 'pin' ? '.pk' : '#em'); return f && f.focus(); }
+  if ('qclose' in d) return closeSheet();
+  if ('qcmdk' in d) { closeSheet(); return cmdkOpen(); }
+  if (d.qa) { if (!x.closest('.qsheet')) closeSheet(); return qaGo(d.qa); }
+  if ('qvoice' in d) return qaVoice();
+  if ('bnmore' in d) return moreSheet();
+  if (d.bn) { closeSheet(); return qaGo(d.bn); }
+  if ('mypin' in d) return pinSheet(me.user_id);
+  if (d.setpin) return pinSheet(d.setpin);
+  if ('pinlater' in d) { try { localStorage.setItem('cplus-pinlater', '1'); } catch (_) {} return render(); }
+  if (d.copypin) { try { navigator.clipboard.writeText(d.copypin); S.toast(t('copied2')); } catch (_) {} }
+}, true);
+document.addEventListener('keydown', e => {
+  const sh = document.querySelector('.qsheet');
+  if (sh && e.key === 'Escape') { e.preventDefault(); return closeSheet(); }
+  if (e.ctrlKey || e.metaKey || e.altKey || e.target.closest('input, textarea, select')) return;
+  const k = /^[0-9]$/.test(e.key) ? e.key : e.key === 'Backspace' ? 'del' : null; if (!k) return;
+  if (sh && sh.pinKey) { e.preventDefault(); return sh.pinKey(k); }
+  if (!sh && view === 'login' && loginMode === 'pin') { e.preventDefault(); pinPress(k); }
 });
 
 /* ---------- start ---------- */

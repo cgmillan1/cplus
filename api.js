@@ -109,6 +109,14 @@
     async session() { return ok(await sb.auth.getSession()).session; },
     onAuth(cb) { sb.auth.onAuthStateChange((_e, s) => cb(s)); },
     async signIn(email, password) { meMemo = null; return ok(await sb.auth.signInWithPassword({ email, password })); },
+    async pinSignIn(pin) {
+      // el PIN se revisa en el servidor (pin-login); aqui solo canjeamos el enlace de un solo uso por la sesion
+      meMemo = null;
+      const { data, error } = await sb.functions.invoke('pin-login', { body: { pin } });
+      if (error) { let code = 'server'; try { code = (await error.context.json()).error || code; } catch (_) {} const e = new Error(code); e.code = code; throw e; }
+      return ok(await sb.auth.verifyOtp({ token_hash: data.token_hash, type: 'magiclink' }));
+    },
+    async pinStatus() { const { data, error } = await sb.rpc('pin_status'); if (error) throw error; return (data || []).map(x => typeof x === 'string' ? x : x.pin_status || Object.values(x)[0]); },
     async signInGoogle() {
       const to = new URL('admin.html', location.href).href;
       ok(await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: to, queryParams: { prompt: 'select_account' } } }));

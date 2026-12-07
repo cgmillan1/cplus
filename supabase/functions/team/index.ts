@@ -1,4 +1,5 @@
-// C Plus · team accounts. Only the admin can add people, change passwords or remove them.
+// C Plus · team accounts. Only the admin can add people, change passwords, set PINs or remove them.
+// Anyone on the team can set their own sign-in PIN (set_my_pin).
 // "bootstrap" creates the first admin once, with the one-time setup code.
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -56,7 +57,16 @@ Deno.serve(async (req) => {
   const { data: me } = await db.auth.getUser(jwt);
   if (!me?.user) return reply({ error: "auth" }, 401);
   const { data: mine } = await db.from("team").select("role, active").eq("user_id", me.user.id).maybeSingle();
-  if (!mine || !mine.active || mine.role !== "admin") return reply({ error: "forbidden" }, 403);
+  if (!mine || !mine.active) return reply({ error: "forbidden" }, 403);
+  // anyone on the team can set their own 6-digit sign-in PIN
+  const setPin = async (uid: string) => {
+    const pin = String(b.pin || "");
+    const { data, error } = await db.rpc("pin_set", { p_uid: uid, p_pin: pin });
+    if (error) return reply({ error: error.message }, 400);
+    return data === "ok" ? reply({ ok: true }) : reply({ error: data }, 400);
+  };
+  if (b.action === "set_my_pin") return setPin(me.user.id);
+  if (mine.role !== "admin") return reply({ error: "forbidden" }, 403);
 
   if (b.action === "create") {
     const uid = await makeUser(String(b.role || ""));
@@ -71,6 +81,7 @@ Deno.serve(async (req) => {
     const { error } = await db.auth.admin.updateUserById(target, { password });
     return error ? reply({ error: error.message }, 400) : reply({ ok: true });
   }
+  if (b.action === "set_pin") return setPin(target);
   if (b.action === "remove") {
     if (target === me.user.id) return reply({ error: "self" }, 400);
     await db.from("projects").update({ assigned_to: null }).eq("assigned_to", target);
