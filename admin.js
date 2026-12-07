@@ -46,6 +46,8 @@ const loginUrl = () => new URL('admin.html', location.href).href;
 const fld = (tb, r, f, type = 'text', cls = '') => `<input class="${cls}" type="${type}" data-t="${tb}" data-id="${r.id ?? ''}" data-f="${f}" value="${esc(r[f] ?? '')}"${type === 'number' ? ' step="any" inputmode="decimal" min="0"' : ''} aria-label="${esc(t('f_' + f))}">`;
 const sel = (tb, r, f, opts, cls = '') => `<select class="${cls}" data-t="${tb}" data-id="${r.id}" data-f="${f}" aria-label="${esc(t('f_' + f))}">${opts.map(([v, l]) => `<option value="${esc(v)}"${String(r[f]) === String(v) ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select>`;
 const chk = (tb, r, f, label) => `<input type="checkbox" class="chk" data-t="${tb}" data-id="${r.id}" data-f="${f}"${r[f] ? ' checked' : ''} aria-label="${esc(label)}">`;
+S.addText({ estTot: 'Estimado del proyecto', estNone: 'Sin estimado', estAmt: 'Monto acordado', estCo: 'Cambios aprobados (incluidos)', estEmpty: 'Todavía no hay estimado. Agrega partidas abajo o pon el precio del proyecto.', estAmtH: 'Este proyecto usa un monto acordado. Si agregas partidas, el estimado pasa a ser la suma de las partidas.', estLines: 'Partidas del estimado' },
+  { estTot: 'Project estimate', estNone: 'No estimate', estAmt: 'Agreed amount', estCo: 'Approved changes (included)', estEmpty: 'No estimate yet. Add line items below or set the project price.', estAmtH: 'This project uses an agreed amount. If you add line items, the estimate becomes their total.', estLines: 'Estimate line items' });
 var wmode = '', tlAll = false, WORK_HIDE = ['photos', 'logs', 'cost'];
 const del = (tb, id) => `<button class="ico x" data-del="${tb}:${id}" aria-label="${t('delete')}" title="${t('delete')}">✕</button>`;
 const budOpts = () => [['', t('noCat')], ...cur.budget.map(b => [b.id, b.category || '·'])];
@@ -190,7 +192,7 @@ function home() {
   <div class="plist">${shown.length ? '' : (B.length ? `<p class="sub">${t('noneInStatus')}</p>` : '')}${shown.map((b, i) => { const c = cs[i], u = unseen(b); return `<button class="pcard" data-open="${b.project.id}">${u ? `<span class="badge" title="${t('unread')}">${u}</span>` : ''}
     <span class="who2">${esc(b.project.client_name || '·')}</span><h3>${esc(b.project.title || t('project'))}</h3><span class="pill st-${stOf(b.project)}">${t('st_' + stOf(b.project))}</span> <span class="pill">${esc(nameOf(b.project.assigned_to) || t('unassigned'))}</span>
     <div class="bar"><i style="width:${c.pct}%"></i></div><small class="sub">${c.pct}% ${t('done')}</small>
-    <dl><dt>${t('contract')}</dt><dd>${money(c.tot)}</dd><dt>${t('collected')}</dt><dd>${money(c.paid)}</dd><dt>${t('spent')}</dt><dd>${money(c.spent)} ${t('of')} ${money(c.bud)}</dd><dt>${t('profit')}</dt><dd style="color:${c.profit < 0 ? '#b23a26' : 'var(--ok)'}">${money(c.profit)}</dd>${showShare() ? `<dt>${t('share')} ${pct()}%</dt><dd><b>${money(shareOf(c).s)}</b></dd><dt>${t('shareEarned')}</dt><dd>${money(shareOf(c).earned)}</dd>` : ''}</dl></button>`; }).join('')}</div>
+    <dl><dt>${t(stOf(b.project) === 'estimate_sent' ? 'estTot' : 'contract')}</dt><dd>${c.tot > 0 ? money(c.tot) : `<span class="sub">${t('estNone')}</span>`}</dd><dt>${t('collected')}</dt><dd>${money(c.paid)}</dd><dt>${t('spent')}</dt><dd>${money(c.spent)} ${t('of')} ${money(c.bud)}</dd><dt>${t('profit')}</dt><dd style="color:${c.profit < 0 ? '#b23a26' : 'var(--ok)'}">${money(c.profit)}</dd>${showShare() ? `<dt>${t('share')} ${pct()}%</dt><dd><b>${money(shareOf(c).s)}</b></dd><dt>${t('shareEarned')}</dt><dd>${money(shareOf(c).earned)}</dd>` : ''}</dl></button>`; }).join('')}</div>
   ${B.length ? '' : `<div class="card" style="text-align:center"><p class="sub">${t('none')}</p><button class="btn2" data-sample>${t('sampleProject')}</button></div>`}
   <div class="cols" style="margin-top:18px"><div class="card week"><h2>${t('thisWeek')}</h2>${up.length ? `<ul>${up.map(s => `<li><time class="${s.late ? 'neg' : ''}">${fdate(s.due_date)}</time><div><b>${esc(s.title)}</b><small>${esc(s.pt)}</small></div></li>`).join('')}</ul>` : `<p class="sub">${t('noUpcoming')}</p>`}</div>
 </div>
@@ -279,7 +281,7 @@ function project() {
     : { progress: cWork, photos: cPhotos, checks: cChecks, logs: cLogs, materials: cMats, hours: cHours, team: cTeam, messages: cMsgs, info: cInfo };
   const TN = { progress: 'workTab', pays: 'cobrosTab', invoices: 'cobrosTab', photos: 'photosTab', checks: 'checksTab', logs: 'logsTab', review: 'review', cost: 'costTab', team: 'teamTab', hours: 'hoursTab', history: 'history' };
   if (!tabs[ctab]) ctab = Object.keys(tabs)[0];
-  const GR = staff() ? [['g_sum', ['dash', 'cost', 'review', 'history']], ['g_money', ['estimate', 'money', 'pays', 'changes']], ['g_work', ['progress', 'photos', 'checks', 'logs', 'materials']], ['g_team', ['team']], ['g_client', ['project', 'docs', 'messages']]]
+  const GR = staff() ? [['g_sum', ['dash', 'cost', 'review', 'history']], ['g_money', ['pays', 'changes', 'money', 'estimate']], ['g_work', ['progress', 'photos', 'checks', 'logs', 'materials']], ['g_team', ['team']], ['g_client', ['project', 'docs', 'messages']]]
     : [['g_work', ['progress', 'photos', 'checks', 'logs', 'materials', 'hours']], ['g_team', ['team']], ['g_client', ['messages']], ['info', ['info']]];
   const groups = GR.map(([g, ks]) => [g, ks.filter(k => tabs[k])]).filter(([, ks]) => ks.length);
   const curG = groups.find(([, ks]) => ks.includes(ctab)) || groups[0];
@@ -373,8 +375,11 @@ function cMats() {
 }
 function cEst() {
   const c = S.calc(cur), p = cur.project;
-  return `<div class="card"><div class="secthead" style="margin:0"><h2 style="margin-inline-end:auto">${t('estimate')}</h2><button class="btn2" data-doc="estimate">${t('dlEstimate')}</button></div>
-  <p class="sub">${t('materials')}: <b>${money(c.subM)}</b> · ${t('labor')}: <b>${money(c.subL)}</b> · ${t('taxMat')}: <b>${money(c.tax)}</b> · ${t('total')}: <b>${money(c.tot)}</b></p>
+  const coAmt = c.coOk.reduce((a, x) => a + (+x.amount || 0), 0), onlyAmt = !cur.items.length && +p.contract_amount > 0;
+  return `<div class="card esttot"><div class="esttot-h"><div><small>${t('estTot')}</small><b>${c.tot > 0 ? money(c.tot) : '$0'}</b></div><button class="btn2" data-doc="estimate">${t('dlEstimate')}</button></div>
+  ${c.tot > 0 ? `<dl class="estbk">${onlyAmt ? `<dt>${t('estAmt')}</dt><dd>${money(+p.contract_amount)}</dd>` : `<dt>${t('materials')}</dt><dd>${money(c.subM)}</dd><dt>${t('labor')}</dt><dd>${money(c.subL)}</dd><dt>${t('taxMat')}</dt><dd>${money(c.tax)}</dd>`}${coAmt ? `<dt>${t('estCo')}</dt><dd>${money(coAmt)}</dd>` : ''}</dl>` : `<p class="sub" style="margin:8px 0 0">${t('estEmpty')}</p>`}
+  ${onlyAmt ? `<p class="hint" style="margin:8px 0 0">${t('estAmtH')}</p>` : ''}</div>
+  <div class="card"><h2>${t('estLines')}</h2>
   ${sorted('items').map(x => `<div class="row r-item">${fld('items', x, 'description', 'text', 'dd')}${sel('items', x, 'kind', kinds(), 'tp')}${fld('items', x, 'qty', 'number', 'q')}${fld('items', x, 'price', 'number', 'p')}${del('items', x.id)}</div>`).join('')}
   <button class="add" data-add="items">${t('addItem')}</button><label style="max-width:220px;margin-top:14px">${t('taxp')}${fld('projects', p, 'tax_rate', 'number')}</label></div>`;
 }

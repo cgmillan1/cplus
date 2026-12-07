@@ -1216,3 +1216,11 @@ select[data-setrole]{min-height:44px;padding:6px 10px;border-radius:10px;border:
 .jchip span{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:999px;background:var(--bg);font-weight:600;cursor:pointer}
 .jchip input:checked+span{background:var(--cu);border-color:var(--cu);color:#fff}
 .jchip input:focus-visible+span{outline:3px solid var(--cu);outline-offset:2px}
+/* estimate total */
+.esttot{border-inline-start:4px solid var(--cu)}
+.esttot-h{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.esttot-h>div{flex:1 1 180px;display:flex;flex-direction:column}
+.esttot-h small{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);font-weight:700}
+.esttot-h b{font-size:32px;line-height:1.15;font-variant-numeric:tabular-nums}
+.estbk{display:grid;grid-template-columns:1fr auto;gap:4px 12px;margin:12px 0 0;font-size:15px}
+.estbk dt{color:var(--mute)}.estbk dd{margin:0;text-align:end;font-variant-numeric:tabular-nums;font-weight:600}
