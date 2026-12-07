@@ -1108,14 +1108,15 @@ function dashView() {
   return `<div class="ckhead">${greet()}<div class="filters dper" role="group" aria-label="${t('dPeriod')}">${per.map(([k, l]) => `<button data-dper="${k}" class="${dper === k ? 'on' : ''}" aria-pressed="${dper === k}">${l}</button>`).join('')}</div></div>
   ${quickCard()}
   ${kpiCards(d)}
-  <div class="cgrid">
+  <div class="cgrid"><div class="ccol cmain">
   <div class="card ckc cf"><h2>${t('cfT')}</h2><p class="sub">${t('cfS')}</p>${cashFlow()}</div>
+  ${attn ? `<div class="ckatt" id="apx">${attn}</div>` : ''}
+  ${activityCard()}
+  </div><div class="ccol cside">
   ${profitCard(d)}
   ${typeCard(d)}
-  ${attn ? `<div class="ckatt" id="apx">${attn}</div>` : ''}
   ${teamToday()}
-  ${activityCard()}
-  </div><h2 class="reph">${t('uiReports')}</h2><p class="sub">${t('uiReportsS')}</p><div class="reps">
+  </div></div><h2 class="reph">${t('uiReports')}</h2><p class="sub">${t('uiReportsS')}</p><div class="reps">
   ${rep('wk', weekCard())}
   ${rep('es', esignCard())}
   ${rep('jc', (() => { const A = d.projs.filter(x => !x.done), W = A.filter(x => x.j.has), E = W.reduce((a, x) => a + x.j.estProfit, 0), F = W.reduce((a, x) => a + x.j.fProfit, 0), n = st => W.filter(x => x.j.st === st).length, no = A.length - W.length;

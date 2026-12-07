@@ -1237,3 +1237,13 @@ select[data-setrole]{min-height:44px;padding:6px 10px;border-radius:10px;border:
 .pl-prev li{display:flex;justify-content:space-between;gap:10px;padding:10px 12px;border-top:1px solid var(--line);font-variant-numeric:tabular-nums}
 .pl-prev li:first-child{border-top:0}
 .msc-acts{display:grid;grid-template-columns:1fr 1fr}.msc-acts>:first-child{grid-column:1/-1}.msc-acts>*{width:100%}
+/* dashboard: two stacked columns so cards never leave empty gaps */
+.ccol{display:contents}
+.alerts .alrow:not(:has(.meter)):not(:has(>span[aria-hidden])):not(:has(.btn2)){grid-template-columns:minmax(0,1fr)}
+@media(min-width:1100px){
+ .cgrid{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:18px;align-items:start}
+ .cgrid .ccol{display:flex;flex-direction:column;gap:18px;min-width:0}
+ .cgrid .cf{grid-column:auto}
+ .cgrid .ccol > *{order:0}
+}
+@media(min-width:1500px){.cgrid{grid-template-columns:minmax(0,5fr) minmax(0,3fr)}}
