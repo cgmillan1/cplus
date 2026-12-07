@@ -623,7 +623,7 @@ app.addEventListener('click', async e => {
       const m = team.find(x => x.user_id === d.rmm); if (!m || !confirm(t('removeConfirm').replace('{n}', m.name))) return;
       await API.teamFn('remove', { user_id: d.rmm }); await loadAll(); render();
     }
-    else if ('logout' in d) { await API.signOut(); pinAsked = false; pinMine = null; loginMode = 'pin'; pinBuf = ''; B = []; cur = null; me = null; team = []; taxRows = null; hview = 'projects'; view = 'login'; render(); }
+    else if ('logout' in d) { await API.signOut(); pinAsked = false; pinMine = null; loginMode = pinDevice() ? 'pin' : 'email'; pinBuf = ''; B = []; cur = null; me = null; team = []; taxRows = null; hview = 'projects'; view = 'login'; render(); }
     else if ('hideinstall' in d) { try { localStorage.setItem('cplus-noinstall', '1'); } catch (_) {} render(); }
     else if (d.leadst) { const [id, st] = d.leadst.split(':'); const l = leads.find(x => x.id === id); Object.assign(l, await API.update('leads', id, { status: st, next_follow_up: null })); render(); }
     else if (d.lf) { lstage = d.lf; S.vt(() => render()); }
@@ -2723,8 +2723,11 @@ function openSheet(html, label) {
 
 /* ---- PIN keypad ---- */
 // PIN_ON turns on when the v17 migration and the pin-login function are live in Supabase
-const PIN_ON = false;
-let loginMode = 'pin', pinBuf = '', pinMine = null, pinAsked = false;
+const PIN_ON = true;
+// the keypad opens first on devices where someone already uses a PIN; elsewhere email first, with a link to the PIN
+const pinDevice = () => { try { return localStorage.getItem('cplus-pinmode') === '1'; } catch (_) { return false; } };
+const pinRemember = () => { try { localStorage.setItem('cplus-pinmode', '1'); } catch (_) {} };
+let loginMode = pinDevice() ? 'pin' : 'email', pinBuf = '', pinMine = null, pinAsked = false;
 const pinDots = (n, id = 'pdots') => `<div class="pdots" id="${id}" role="img" aria-label="${t('pinOf').replace('{n}', n)}">${[0, 1, 2, 3, 4, 5].map(i => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</div>`;
 const pinKeys = attr => `<div class="pkeys" role="group" aria-label="${t('pinKeys')}">${['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', 'del'].map(k => k === '' ? '<span></span>' : k === 'del'
   ? `<button type="button" class="pk pkdel" ${attr}="del" aria-label="${t('pinDel')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11v12H9l-6-6z"/><path d="m12 10 4 4M16 10l-4 4"/></svg></button>`
@@ -2750,7 +2753,7 @@ async function afterSignIn() {
 }
 async function pinLogin() {
   busy = true; err = ''; render();
-  try { await API.pinSignIn(pinBuf); pinBuf = ''; await afterSignIn(); }
+  try { await API.pinSignIn(pinBuf); pinBuf = ''; pinRemember(); await afterSignIn(); }
   catch (x) {
     if (x.noaccess) { view = 'noaccess'; busy = false; pinBuf = ''; return render(); }
     err = x.code === 'wrong_pin' ? t('pinWrong') : x.code === 'locked' ? t('pinLocked') : t('pinErr');
@@ -2775,7 +2778,7 @@ function pinSheet(uid) {
     try { await API.teamFn(mine ? 'set_my_pin' : 'set_pin', { user_id: uid, pin }); }
     catch (x) { st.step = 1; st.first = ''; st.buf = ''; return redraw(x.message === 'weak' ? t('pinWeak') : x.message === 'taken' ? t('pinTaken') : t('error') + ': ' + x.message); }
     pinMine = pinMine || new Set(); pinMine.add(uid);
-    if (mine) { closeSheet(); S.toast(t('pinSaved')); return render(); }
+    if (mine) { pinRemember(); closeSheet(); S.toast(t('pinSaved')); return render(); }
     el.querySelector('.qbox').innerHTML = `<h2>${t('pinShowT').replace('{n}', nm)}</h2><p class="bigpin">${pin.split('').join(' ')}</p><p class="sub">${t('pinShowS')}</p>
       <div class="qacts"><button class="btn2" data-copypin="${pin}">${t('copy')}</button><button class="primary" data-qclose>${t('done2')}</button></div>`;
     el.querySelector('.primary').focus(); render();
