@@ -21,7 +21,7 @@ S.addText({
   lNotes: 'Notes', lNotesPh: 'What you talked about, measurements, when to call back', lOpenProj: 'Open project', lOpenQuoted: 'Open quotes', lWonMonth: 'Won this month', lRate: 'Close rate',
   lOpen: 'Open', lNone: 'No leads in this stage.'
 });
-S.addText({ uiContact: 'Contactar', uiMore: 'Más opciones', uiReports: 'Reportes', uiReportsS: 'Toca un reporte para abrirlo.' }, { uiContact: 'Contact', uiMore: 'More options', uiReports: 'Reports', uiReportsS: 'Tap a report to open it.' });
+S.addText({ apxHoldQ: 'Aprobar el gasto de {a}: {d}', apxHoldB: 'Mantén para aprobar', budEditB: 'Editar presupuesto', exEdit: 'Editar gasto', exDel: 'Borrar gasto', noRcShort: 'Sin recibo', expense: 'Gasto', holdT: 'Mantén presionado para confirmar', holdB: 'Mantén presionado', holdTap: 'Mantén presionado el botón para confirmar.', uiNums: 'Números de', uiRepAll: 'Semana, firmas, gastos, ganancias y más', uiContact: 'Contactar', uiMore: 'Más opciones', uiReports: 'Reportes', uiReportsS: 'Toca un reporte para abrirlo.' }, { apxHoldQ: 'Approve the {a} expense: {d}', apxHoldB: 'Hold to approve', budEditB: 'Edit budget', exEdit: 'Edit expense', exDel: 'Delete expense', noRcShort: 'No receipt', expense: 'Expense', holdT: 'Press and hold to confirm', holdB: 'Press and hold', holdTap: 'Press and hold the button to confirm.', uiNums: 'Numbers for', uiRepAll: 'Week, signatures, spending, profit and more', uiContact: 'Contact', uiMore: 'More options', uiReports: 'Reports', uiReportsS: 'Tap a report to open it.' });
 const m0 = n => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(Math.round(+n || 0));
 const stat = (l, v, cls = '', e = '') => `<div class="st ${cls}"><small>${l}</small><b>${typeof v === 'number' ? m0(v) : v}</b>${e ? `<em>${e}</em>` : ''}</div>`;
 const line = (l, v, cls = '', e = '') => `<div class="ln ${cls}"><span>${l}${e ? ` <em>${e}</em>` : ''}</span><b>${typeof v === 'number' ? m0(v) : v}</b></div>`;
@@ -48,7 +48,7 @@ const sel = (tb, r, f, opts, cls = '') => `<select class="${cls}" data-t="${tb}"
 const chk = (tb, r, f, label) => `<input type="checkbox" class="chk" data-t="${tb}" data-id="${r.id}" data-f="${f}"${r[f] ? ' checked' : ''} aria-label="${esc(label)}">`;
 S.addText({ estTot: 'Estimado del proyecto', estNone: 'Sin estimado', estAmt: 'Monto acordado', estCo: 'Cambios aprobados (incluidos)', estEmpty: 'Todavía no hay estimado. Agrega partidas abajo o pon el precio del proyecto.', estAmtH: 'Este proyecto usa un monto acordado. Si agregas partidas, el estimado pasa a ser la suma de las partidas.', estLines: 'Partidas del estimado' },
   { estTot: 'Project estimate', estNone: 'No estimate', estAmt: 'Agreed amount', estCo: 'Approved changes (included)', estEmpty: 'No estimate yet. Add line items below or set the project price.', estAmtH: 'This project uses an agreed amount. If you add line items, the estimate becomes their total.', estLines: 'Estimate line items' });
-var wmode = '', tlAll = false, WORK_HIDE = ['photos', 'logs', 'cost'];
+var wmode = '', tlAll = false, budEdit = false, feedAll = false, WORK_HIDE = ['photos', 'logs', 'cost'];
 const del = (tb, id) => `<button class="ico x" data-del="${tb}:${id}" aria-label="${t('delete')}" title="${t('delete')}">✕</button>`;
 const budOpts = () => [['', t('noCat')], ...cur.budget.map(b => [b.id, b.category || '·'])];
 const catName = id => cur.budget.find(b => b.id === id)?.category || t('noCat');
@@ -92,15 +92,18 @@ const topbar = () => S.header(`${staff() ? topTools() : ''}<span id="netst" clas
 function homeContractor() {
   const today = S.today(), lim = new Date(Date.now() + 14 * 864e5).toISOString().slice(0, 10);
   const up = B.flatMap(b => b.steps.filter(s => !s.done && s.due_date && s.due_date <= lim).map(s => ({ ...s, pt: b.project.title, late: s.due_date < today }))).sort((a, b) => a.due_date.localeCompare(b.due_date));
-  return topbar() + `<main><div class="wrap"><div class="secthead"><h1>${t('myProjects')}</h1></div>${clockBanner()}${todayCard()}${quickCard()}${pushPrompt()}${crewHomeExtra()}
+  return topbar() + `<main><div class="wrap"><div class="secthead"><h1>${t('myProjects')}</h1></div>${clockBanner()}${todayCard()}${myTasksCard()}${quickCard()}${pushPrompt()}
   <div class="plist">${B.length ? B.map(b => { const c = S.calc(b), u = unseen(b) + msgUnread(b), nx = b.steps.slice().sort((x, y) => (x.sort || 0) - (y.sort || 0)).find(s => !s.done); return `<button class="pcard" data-open="${b.project.id}">${u ? `<span class="badge">${u}</span>` : ''}
     <span class="who2">${esc(b.project.client_name || '·')}</span><h3>${esc(b.project.title || t('project'))}</h3><span class="pill st-${stOf(b.project)}">${t('st_' + stOf(b.project))}</span>
     <div class="bar"><i style="width:${c.pct}%"></i></div><small class="sub">${c.pct}% ${t('done')}</small>
     <dl>${b.project.address ? `<dt>${t('projAddress')}</dt><dd>${esc(b.project.address)}</dd>` : ''}${nx ? `<dt>${t('nextStep')}</dt><dd>${esc(nx.title)}</dd>` : ''}</dl></button>`; }).join('') : `<div class="card"><p class="sub">${t('noAssigned')}</p></div>`}</div>
-  ${(() => { const mt = B.flatMap(b => b.tasks.filter(x => !x.done && x.assigned_to === me.user_id).map(x => ({ ...x, pt: b.project.title, pid: b.project.id }))); return mt.length ? `<div class="card" style="margin-top:18px"><h2>${t('myTasks')}</h2>${mt.map(x => `<button class="alrow" data-open="${x.pid}"><span><b>${esc(x.title)}</b><small>${esc(x.pt)}${x.due_date ? ' · ' + fdate(x.due_date) : ''}</small></span></button>`).join('')}</div>` : ''; })()}
+  ${crewHomeExtra()}
   <div class="cols" style="margin-top:18px"><div class="card week"><h2>${t('thisWeek')}</h2>${up.length ? `<ul>${up.map(s => `<li><time class="${s.late ? 'neg' : ''}">${fdate(s.due_date)}</time><div><b>${esc(s.title)}</b><small>${esc(s.pt)}</small></div></li>`).join('')}</ul>` : `<p class="sub">${t('noUpcoming')}</p>`}</div></div>
-  <div class="card"><h2>${t('feedT')}</h2>${feedHtml(events(B, 20))}</div>
+  <div class="card"><h2>${t('feedT')}</h2>${feedHtml(events(B, feedAll ? 40 : 5))}${!feedAll && events(B, 6).length > 5 ? `<button class="btn2 wide" data-feedall>${t('tlMore')}</button>` : ''}</div>
   </div></main>`;
+}
+function myTasksCard() {
+  return (() => { const mt = B.flatMap(b => b.tasks.filter(x => !x.done && x.assigned_to === me.user_id).map(x => ({ ...x, pt: b.project.title, pid: b.project.id }))); return mt.length ? `<div class="card" style="margin-top:18px"><h2>${t('myTasks')}</h2>${mt.map(x => `<button class="alrow" data-open="${x.pid}"><span><b>${esc(x.title)}</b><small>${esc(x.pt)}${x.due_date ? ' · ' + fdate(x.due_date) : ''}</small></span></button>`).join('')}</div>` : ''; })();
 }
 function accountCard() {
   return `<form class="card" id="pwf"><h2>${t('myAccount')}</h2><p class="sub">${esc(me.email || '')} · ${t('role_' + me.role)}</p>
@@ -336,11 +339,30 @@ function cDash() {
 }
 const expSorted = () => cur.expenses.slice().sort((a, b) => String(b.spent_on).localeCompare(String(a.spent_on)));
 function cMoney() {
-  const c = S.calc(cur);
-  return approvalsCard(cur) + buyForm2() + `<div class="card"><h2>${t('budget')}</h2><p class="sub">${money(c.spent)} ${t('of')} ${money(c.bud)} · ${t('left')}: <b>${money(c.left)}</b></p>
-  ${sorted('budget').map(b => `<div class="row r-bud">${fld('budget', b, 'category', 'text', 'ct')}${fld('budget', b, 'amount', 'number', 'am')}<span class="spent">${money(c.byCat(b.id))}</span>${del('budget', b.id)}</div>`).join('')}<button class="add" data-add="budget">${t('addCat')}</button></div>
+  const c = S.calc(cur), bc = id => (cur.budget.find(x => x.id === id) || {}).category;
+  const budRead = sorted('budget').map(b => { const sp = c.byCat(b.id), am = +b.amount || 0, u = am > 0 ? sp / am * 100 : 0;
+    return `<div class="budrow"><div class="b1"><b>${esc(b.category || '·')}</b><span>${money(sp)} <small>/ ${money(am)}</small></span></div><div class="meter ${u > 100 ? 'over' : u >= 90 ? 'warn' : ''}"><i style="width:${Math.min(100, u)}%"></i></div></div>`; }).join('');
+  return approvalsCard(cur) + buyForm2() + `<div class="card"><div class="cardhead"><h2>${t('budget')}</h2><button class="btn2 sm" data-budedit>${t(budEdit ? 'doneEdit' : 'budEditB')}</button></div><p class="sub">${money(c.spent)} ${t('of')} ${money(c.bud)} · ${t('left')}: <b>${money(c.left)}</b></p>
+  ${budEdit ? sorted('budget').map(b => `<div class="row r-bud">${fld('budget', b, 'category', 'text', 'ct')}${fld('budget', b, 'amount', 'number', 'am')}<span class="spent">${money(c.byCat(b.id))}</span>${del('budget', b.id)}</div>`).join('') + `<button class="add" data-add="budget">${t('addCat')}</button>` : (budRead || `<p class="sub">${t('none')}</p><button class="add" data-add="budget">${t('addCat')}</button>`)}</div>
   <div class="card"><h2>${t('expLog')}</h2><p class="sub">${cur.expenses.length} · ${money(c.spent)}</p>
-  ${expSorted().map(e => `<div class="row r-exp2">${fld('expenses', e, 'spent_on', 'date', 'dt')}${fld('expenses', e, 'description', 'text', 'ds')}${sel('expenses', e, 'budget_id', budOpts(), 'cs')}${sel('expenses', { ...e, tax_cat: e.tax_cat || 'materials' }, 'tax_cat', taxOpts(), 'tc')}${fld('expenses', e, 'vendor', 'text', 'st')}${fld('expenses', e, 'amount', 'number', 'am')}${e.receipt ? `<button class="btn2 rc" data-rcv="${esc(e.receipt)}">${t('viewReceipt')}</button>` : `<button class="btn2 rc" data-rc="${e.id}">${t('addReceipt')}</button>`}${del('expenses', e.id)}</div>`).join('') || `<p class="sub">${t('none')}</p>`}</div>`;
+  ${expSorted().map(e => `<div class="exrow" data-exrow="${e.id}"><button class="excard" data-exedit="${e.id}" aria-label="${esc(t('exEdit') + ': ' + (e.description || ''))}"><span class="ex1"><b>${esc(e.description || t('expense'))}</b><b class="am">${money(e.amount)}</b></span><small class="ex2">${e.spent_on ? fdate(e.spent_on) : ''}${bc(e.budget_id) ? ' · ' + esc(bc(e.budget_id)) : ''}${e.vendor ? ' · ' + esc(e.vendor) : ''}${e.receipt ? '' : ` · <span class="norc">${t('noRcShort')}</span>`}</small></button>${e.receipt ? `<button class="icob" data-rcv="${esc(e.receipt)}" aria-label="${t('viewReceipt')}">${svgI('expense')}</button>` : `<button class="icob add" data-rc="${e.id}" aria-label="${t('addReceipt')}">${camIco}</button>`}<span hidden>${del('expenses', e.id)}</span></div>`).join('') || `<p class="sub">${t('none')}</p>`}</div>`;
+}
+function exSheet(id) {
+  const e = cur.expenses.find(x => x.id === id); if (!e) return;
+  const row = (l, h) => `<label class="exf">${l}${h}</label>`;
+  const el = openSheet(`<div class="psheet exsheet"><h2>${t('exEdit')}</h2>
+    ${row(t('f_description'), fld('expenses', e, 'description', 'text'))}
+    <div class="grid2">${row(t('f_amount'), fld('expenses', e, 'amount', 'number'))}${row(t('f_spent_on'), fld('expenses', e, 'spent_on', 'date'))}</div>
+    ${row(t('f_budget_id'), sel('expenses', e, 'budget_id', budOpts()))}
+    <div class="grid2">${row(t('f_tax_cat'), sel('expenses', { ...e, tax_cat: e.tax_cat || 'materials' }, 'tax_cat', taxOpts()))}${row(t('f_vendor'), fld('expenses', e, 'vendor', 'text'))}</div>
+    <div class="qacts"><button type="button" class="btn2 danger" data-exdel>${t('exDel')}</button><button type="button" class="primary" data-qclose>${t('doneEdit')}</button></div></div>`, t('exEdit'));
+  el.addEventListener('change', async ev => {
+    const n = ev.target, d = n.dataset; if (!d.f) return;
+    let v = n.value; if (n.type === 'number') v = v === '' ? 0 : +v; if (n.type === 'date' && !v) v = null; if (d.f === 'budget_id' && !v) v = null;
+    await save(d.t, d.id, d.f, v);
+  });
+  el.querySelector('[data-qclose]').addEventListener('click', () => { closeSheet(); render(); });
+  el.querySelector('[data-exdel]').addEventListener('click', () => { closeSheet(); const b = app.querySelector(`[data-exrow="${id}"] [data-del]`); if (b) b.click(); });
 }
 const sorted = tb => cur[tb].slice().sort((a, b) => (a.sort || 0) - (b.sort || 0));
 function cPaysOld() {
@@ -626,7 +648,7 @@ app.addEventListener('click', async e => {
       if (m) lastCreated = { name: m.name, email: m.email, password: pw }; render();
     }
     else if (d.rmm) {
-      const m = team.find(x => x.user_id === d.rmm); if (!m || !confirm(t('removeConfirm').replace('{n}', m.name))) return;
+      const m = team.find(x => x.user_id === d.rmm); if (!m || !(await holdAsk(t('removeConfirm').replace('{n}', m.name)))) return;
       await API.teamFn('remove', { user_id: d.rmm }); await loadAll(); render();
     }
     else if ('logout' in d) { await API.signOut(); pinAsked = false; pinMine = null; loginMode = pinDevice() ? 'pin' : 'email'; pinBuf = ''; B = []; cur = null; me = null; team = []; taxRows = null; hview = 'projects'; view = 'login'; render(); }
@@ -1105,8 +1127,9 @@ function dashView() {
   if (d.noRc) att.push(`<button class="alrow" data-hv="taxes"><span><b>${d.noRc} ${t('dNoRc')}</b><small>${t('dNoRcS')}</small></span><span aria-hidden="true">→</span></button>`);
   const tbl = `<details class="dtable"><summary>${t('dTable')}</summary><table><thead><tr><th>${t('month')}</th><th>${t('dCollected')}</th><th>${t('dSpent')}</th><th>${t('dNet')}</th></tr></thead><tbody>${d.months.map(m => `<tr><td>${mshort(m.m)} ${m.y}</td><td>${money(m.rev)}</td><td>${money(m.exp)}</td><td class="${m.rev - m.exp < 0 ? 'neg' : ''}">${money(m.rev - m.exp)}</td></tr>`).join('')}</tbody></table></details>`;
   const attn = approvalsCard() + (att.length ? `<div class="card alerts"><h2>${t('dAttention')}</h2>${att.join('')}</div>` : '');
-  return `<div class="ckhead">${greet()}<div class="filters dper" role="group" aria-label="${t('dPeriod')}">${per.map(([k, l]) => `<button data-dper="${k}" class="${dper === k ? 'on' : ''}" aria-pressed="${dper === k}">${l}</button>`).join('')}</div></div>
+  return `<div class="ckhead">${greet()}</div>
   ${quickCard()}
+  <div class="perrow"><span>${t('uiNums')}</span><div class="filters dper" role="group" aria-label="${t('dPeriod')}">${per.map(([k, l]) => `<button data-dper="${k}" class="${dper === k ? 'on' : ''}" aria-pressed="${dper === k}">${l}</button>`).join('')}</div></div>
   ${kpiCards(d)}
   <div class="cgrid"><div class="ccol cmain">
   <div class="card ckc cf"><h2>${t('cfT')}</h2><p class="sub">${t('cfS')}</p>${cashFlow()}</div>
@@ -1116,7 +1139,7 @@ function dashView() {
   ${profitCard(d)}
   ${typeCard(d)}
   ${teamToday()}
-  </div></div><h2 class="reph">${t('uiReports')}</h2><p class="sub">${t('uiReportsS')}</p><div class="reps">
+  </div></div><details class="repall"${fo('repall')}><summary><span><b>${t('uiReports')}</b><small>${t('uiRepAll')}</small></span></summary><div class="reps">
   ${rep('wk', weekCard())}
   ${rep('es', esignCard())}
   ${rep('jc', (() => { const A = d.projs.filter(x => !x.done), W = A.filter(x => x.j.has), E = W.reduce((a, x) => a + x.j.estProfit, 0), F = W.reduce((a, x) => a + x.j.fProfit, 0), n = st => W.filter(x => x.j.st === st).length, no = A.length - W.length;
@@ -1133,7 +1156,7 @@ function dashView() {
   ${rep('proj', `<div class="card"><h2>${t('dProjT')}</h2><p class="sub">${t('dProjS')}</p>
   ${d.projs.map(x => `<button class="dproj" data-open="${x.b.project.id}"><div class="dp1"><b>${esc(x.b.project.title)}</b><span class="pill ${x.done ? '' : 'st-' + stOf(x.b.project)}">${t('st_' + stOf(x.b.project))}</span>${x.j.has ? jpill(x.j) : ''}</div>
     <div class="dp2"><span>${t('contract')} <b>${money(x.c.tot)}</b></span><span>${t('dSpent')} <b>${money(x.c.spent)}</b></span><span>${t('dProfitEst')} <b class="${x.profit < 0 ? 'neg' : 'pos'}">${money(x.profit)} · ${Math.round(x.pct)}%</b></span></div>
-    <div class="meter ${x.used > 100 ? 'over' : x.used >= 90 ? 'warn' : ''}"><i style="width:${Math.min(100, x.used)}%"></i></div><small class="sub">${Math.round(x.used)}% ${t(x.j.has ? 'dOfEst' : 'dOfBudget')}${x.j.has && x.j.estH ? ` · ${hfmt(x.j.hrs)} / ${hfmt(x.j.estH)}` : ''}${x.c.bal > 0 ? ` · ${t('dOwedShort')} ${money(x.c.bal)}` : ''}</small></button>`).join('') || `<p class="sub">${t('none')}</p>`}</div>`)}</div>`;
+    <div class="meter ${x.used > 100 ? 'over' : x.used >= 90 ? 'warn' : ''}"><i style="width:${Math.min(100, x.used)}%"></i></div><small class="sub">${Math.round(x.used)}% ${t(x.j.has ? 'dOfEst' : 'dOfBudget')}${x.j.has && x.j.estH ? ` · ${hfmt(x.j.hrs)} / ${hfmt(x.j.estH)}` : ''}${x.c.bal > 0 ? ` · ${t('dOwedShort')} ${money(x.c.bal)}` : ''}</small></button>`).join('') || `<p class="sub">${t('none')}</p>`}</div>`)}</div></details>`;
 }
 
 function hnav() {
@@ -1725,7 +1748,7 @@ app.addEventListener('click', async e => {
     if ('escancel' in d) { esForm = null; render(); return; }
     if (d.esref) { await esAct('refresh', d.esref); return; }
     if (d.esrem) { await esAct('remind', d.esrem); return; }
-    if (d.esvoid) { if (!confirm(t('esVoidQ'))) return; await esAct('void', d.esvoid); return; }
+    if (d.esvoid) { if (!(await holdAsk(t('esVoidQ')))) return; await esAct('void', d.esvoid); return; }
     if ('esstat' in d) { esignSt = { state: 'checking' }; render(); await loadEsign(true); S.toast(esReady() ? t('esReady') : esignSt.state === 'consent' ? t('esNeedConsent') : esignSt.state === 'setup' ? t('esStillMissing') : t('error') + ': ' + (esignSt.error || '')); return; }
     if ('invnew' in d) { invForm = true; render(); $('#iv-amt')?.focus(); return; }
     if ('invcancel' in d) invMs = null;
@@ -1743,7 +1766,7 @@ app.addEventListener('click', async e => {
       const pay = await API.insert('payments', { project_id: cur.project.id, milestone_id: i.milestone_id || null, paid_on: S.today(), amount: +i.amount, note: `${t('invoice')} ${i.number}${i.note ? ' · ' + i.note : ''}` });
       cur.payments.push(pay); receiptFile(pay).then(f => f && API.update('payments', pay.id, { receipt_file: f }).then(u => { Object.assign(pay, u); render(); })).catch(er => console.error(er)); Object.assign(i, await API.update('invoices', i.id, { status: 'paid', paid_on: S.today(), payment_id: pay.id })); render(); S.toast(t('invPaidToast')); return;
     }
-    if (d.invvoid) { if (!confirm(t('invVoidQ'))) return; const i = cur.invoices.find(x => x.id === d.invvoid); Object.assign(i, await API.update('invoices', i.id, { status: 'void' })); render(); return; }
+    if (d.invvoid) { if (!(await holdAsk(t('invVoidQ')))) return; const i = cur.invoices.find(x => x.id === d.invvoid); Object.assign(i, await API.update('invoices', i.id, { status: 'void' })); render(); return; }
     if (d.invdel) { await API.remove('invoices', d.invdel); cur.invoices = cur.invoices.filter(x => x.id !== d.invdel); render(); return; }
     if (d.hv) { if (view !== 'home') { view = 'home'; cur = null; try { history.replaceState(null, '', location.pathname); } catch (_) {} } hview = d.hv; recv = false; if (hview === 'taxes' && !taxRows) return loadTax(); if (hview === 'dash' && !dashRows) return loadDash(); render(); scrollTo(0, 0); }
     else if ('recv' in d) { if (hview !== 'review' && hview !== 'projects') hview = 'review'; recv = true; render(); $('#recvf')?.scrollIntoView({ block: 'start' }); $('#rv-company')?.focus(); }
@@ -2228,6 +2251,7 @@ app.addEventListener('click', async e => {
     if (d.auf) { auFilter = d.auf; return render(); }
     if (d.apx) {
       const [id, st] = d.apx.split(':'); const hit = pendingExp().find(x => x.e.id === id); if (!hit) return;
+      if (st === 'approved' && !(await holdAsk(t('apxHoldQ').replace('{a}', money(hit.e.amount)).replace('{d}', hit.e.description || ''), t('apxHoldB')))) return;
       let note = '';
       if (st === 'rejected') { note = prompt(t('apxWhy')) ; if (note === null) return; note = note.trim().slice(0, 500); }
       Object.assign(hit.e, await API.update('expenses', id, { approval: st, approval_note: note })); render();
@@ -2800,7 +2824,7 @@ function pinSheet(uid) {
     save(st.buf);
   };
 }
-const pinLater = () => { try { return !!localStorage.getItem('cplus-pinlater'); } catch (_) { return false; } };
+const pinLater = () => { try { return Date.now() - (+localStorage.getItem('cplus-pinlater') || 0) < 7 * 864e5; } catch (_) { return false; } };
 function pinAsk() {
   if (!PIN_ON || !me || !pinMine || pinMine.has(me.user_id) || pinLater()) return '';
   return `<div class="card pinask"><div><b>${t('pinAskT')}</b><p class="sub">${t('pinAskS')}</p></div><div class="acts"><button class="primary" data-mypin>${t('pinAskBtn')}</button><button class="btn2" data-pinlater>${t('notNow')}</button></div></div>`;
@@ -2964,7 +2988,7 @@ document.addEventListener('click', e => {
   if (d.bn) { closeSheet(); return qaGo(d.bn); }
   if ('mypin' in d) return pinSheet(me.user_id);
   if (d.setpin) return pinSheet(d.setpin);
-  if ('pinlater' in d) { try { localStorage.setItem('cplus-pinlater', '1'); } catch (_) {} return render(); }
+  if ('pinlater' in d) { try { localStorage.setItem('cplus-pinlater', String(Date.now())); } catch (_) {} return render(); }
   if (d.copypin) { try { navigator.clipboard.writeText(d.copypin); S.toast(t('copied2')); } catch (_) {} }
 }, true);
 document.addEventListener('keydown', e => {
@@ -3191,6 +3215,41 @@ document.addEventListener('visibilitychange', async () => {
   try { await loadAll(); render(); } catch (_) {}
 });
 
+/* ---------- v17: phone polish (expense sheet, hold to confirm, bottom bar that hides, compact title) ---------- */
+function holdAsk(msg, label) {
+  return new Promise(res => {
+    let done = false, tm = null;
+    const el = openSheet(`<div class="psheet"><h2>${t('holdT')}</h2><p>${esc(msg)}</p><div class="qacts"><button type="button" class="btn2" data-qclose>${t('cancel')}</button><button type="button" class="primary holdbtn"><i aria-hidden="true"></i><span>${esc(label || t('holdB'))}</span></button></div><p class="sub holdhint" aria-live="polite"></p></div>`, t('holdT'));
+    const b = el.querySelector('.holdbtn'), hint = el.querySelector('.holdhint');
+    const finish = v => { if (done) return; done = true; clearTimeout(tm); closeSheet(); res(v); };
+    const start = e => { if (e && e.button > 0) return; b.classList.add('holding'); tm = setTimeout(() => { try { navigator.vibrate && navigator.vibrate(30); } catch (_) {} finish(true); }, calm() ? 600 : 1100); };
+    const stop = () => { if (done) return; if (b.classList.contains('holding')) { b.classList.remove('holding'); clearTimeout(tm); hint.textContent = t('holdTap'); } };
+    b.addEventListener('pointerdown', start); ['pointerup', 'pointerleave', 'pointercancel'].forEach(k => b.addEventListener(k, stop));
+    b.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && !e.repeat) { e.preventDefault(); start(); } });
+    b.addEventListener('keyup', e => { if (e.key === 'Enter' || e.key === ' ') stop(); });
+    b.addEventListener('contextmenu', e => e.preventDefault());
+    el.querySelector('[data-qclose]').addEventListener('click', () => finish(false));
+    new MutationObserver((_, o) => { if (!el.isConnected) { o.disconnect(); if (!done) { done = true; res(false); } } }).observe(document.body, { childList: true });
+  });
+}
+document.addEventListener('click', e => {
+  const x = e.target.closest('[data-exedit],[data-budedit],[data-feedall]'); if (!x) return;
+  e.preventDefault(); e.stopPropagation();
+  if (x.dataset.exedit) return exSheet(x.dataset.exedit);
+  if ('budedit' in x.dataset) { budEdit = !budEdit; return render(); }
+  if ('feedall' in x.dataset) { feedAll = true; return render(); }
+}, true);
+/* the bottom bar slides away while scrolling down and comes back on the way up; a small title shows once the big one is gone */
+{
+  let lastY = scrollY, tick = false;
+  addEventListener('scroll', () => { if (tick) return; tick = true; requestAnimationFrame(() => {
+    tick = false; const y = scrollY, dy = y - lastY;
+    if (Math.abs(dy) > 6) { document.body.classList.toggle('bnav-off', dy > 0 && y > 160 && !document.querySelector('.qsheet')); lastY = y; }
+    const h1 = document.querySelector('main .secthead h1'), top = document.querySelector('.top .wrap');
+    if (top) { let pt = top.querySelector('.ptitle'); if (!pt) { pt = document.createElement('span'); pt.className = 'ptitle'; pt.setAttribute('aria-hidden', 'true'); top.appendChild(pt); }
+      const show = !!h1 && h1.getBoundingClientRect().bottom < 56; if (show) pt.textContent = h1.textContent; pt.classList.toggle('on', show); }
+  }); }, { passive: true });
+}
 /* ---------- v16: schedule payments (dates per stage, split what is left into dated payments) ---------- */
 S.addText({ plBtn: 'Agendar', plLeftBtn: 'Agendar lo que falta', plDue: 'Vence {d}', plLate: 'Atrasado · venció {d}', plToday: 'Vence hoy',
   plT: 'Agendar pagos', plLeft: 'Falta por cobrar de esta etapa: {a}', plN: '¿En cuántos pagos?', plFirst: 'Fecha del primer pago', plEvery: 'Cada cuánto',
